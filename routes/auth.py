@@ -14,7 +14,7 @@ def login():
     if request.method == 'POST':
         username = request.form.get('username')
         password = request.form.get('password')
-        remember = request.form.get('remember', False)
+        remember = request.form.get('remember') == 'on'
         
         user = User.query.filter_by(username=username).first()
         
@@ -61,6 +61,10 @@ def register():
             flash('邮箱已被注册', 'danger')
             return redirect(url_for('auth.register'))
         
+        if phone and User.query.filter_by(phone=phone).first():
+            flash('该手机号已被注册', 'danger')
+            return redirect(url_for('auth.register'))
+        
         user = User(
             username=username,
             email=email,
@@ -88,20 +92,42 @@ def logout():
 @login_required
 def profile():
     if request.method == 'POST':
+        new_email = request.form.get('email')
+        new_phone = request.form.get('phone')
+        
+        if new_email and new_email != current_user.email:
+            if User.query.filter_by(email=new_email).first():
+                flash('该邮箱已被其他用户占用', 'danger')
+                return redirect(url_for('auth.profile'))
+            current_user.email = new_email
+        
+        if new_phone and new_phone != current_user.phone:
+            if User.query.filter_by(phone=new_phone).first():
+                flash('该手机号已被其他用户占用', 'danger')
+                return redirect(url_for('auth.profile'))
+            current_user.phone = new_phone
+        
         current_user.real_name = request.form.get('real_name', current_user.real_name)
-        current_user.phone = request.form.get('phone', current_user.phone)
         current_user.organization = request.form.get('organization', current_user.organization)
-        current_user.email = request.form.get('email', current_user.email)
         
         new_password = request.form.get('new_password')
         if new_password:
+            new_password = new_password.strip()
+            if not new_password:
+                flash('新密码不能为空', 'danger')
+                return redirect(url_for('auth.profile'))
+            
+            if len(new_password) < 6:
+                flash('密码长度至少6位', 'danger')
+                return redirect(url_for('auth.profile'))
+            
             current_password = request.form.get('current_password')
-            if current_user.check_password(current_password):
-                current_user.set_password(new_password)
-                flash('密码修改成功', 'success')
-            else:
+            if not current_user.check_password(current_password):
                 flash('当前密码错误', 'danger')
                 return redirect(url_for('auth.profile'))
+            
+            current_user.set_password(new_password)
+            flash('密码修改成功', 'success')
         
         db.session.commit()
         flash('个人信息更新成功', 'success')
