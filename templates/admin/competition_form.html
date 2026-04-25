@@ -309,16 +309,19 @@
                                     </div>
                                 </div>
                                 
-                                {% if not competition %}
-                                <div class="row" id="appeal_deadline_row" style="display: none;">
-                                    <div class="col-md-6">
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
                                         <label for="appeal_deadline_days" class="form-label">申诉有效期（天）</label>
+                                        {% set default_days = 3 %}
+                                        {% if competition and competition.appeal_deadline and competition.submission_end %}
+                                            {% set delta = competition.appeal_deadline - competition.submission_end %}
+                                            {% set default_days = delta.days if delta.days > 0 else 3 %}
+                                        {% endif %}
                                         <input type="number" class="form-control" id="appeal_deadline_days" name="appeal_deadline_days"
-                                               min="1" max="30" value="3">
-                                        <div class="form-text">从作品提交截止日期开始计算</div>
+                                               min="1" max="30" value="{{ default_days }}">
+                                        <div class="form-text">从作品提交截止日期开始计算（默认3天）</div>
                                     </div>
                                 </div>
-                                {% endif %}
                             </div>
                         </div>
                         

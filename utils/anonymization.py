@@ -1,4 +1,6 @@
 import re
+import os
+from io import BytesIO
 from models import Registration, Submission
 
 SENSITIVE_PATTERNS = [
@@ -73,3 +75,113 @@ def get_anonymized_submission_info(submission):
         'is_anonymized': True,
         'anonymous_id': anonymous_id
     }
+
+
+def sanitize_file_metadata(file_path, file_ext):
+    """
+    清除文件元数据中的敏感信息
+    支持: PDF, DOCX, 图片 (JPG, PNG等)
+    """
+    file_ext = file_ext.lower()
+    
+    if file_ext == '.pdf':
+        return _sanitize_pdf_metadata(file_path)
+    elif file_ext == '.docx':
+        return _sanitize_docx_metadata(file_path)
+    elif file_ext in ['.jpg', '.jpeg', '.png', '.gif', '.tiff', '.bmp']:
+        return _sanitize_image_metadata(file_path)
+    else:
+        return False, '不支持的文件类型'
+
+
+def _sanitize_pdf_metadata(file_path):
+    """清除PDF文件元数据"""
+    try:
+        from PyPDF2 import PdfReader, PdfWriter
+        
+        reader = PdfReader(file_path)
+        writer = PdfWriter()
+        
+        for page in reader.pages:
+            writer.add_page(page)
+        
+        writer.add_metadata({
+            '/Title': '作品',
+            '/Author': '匿名',
+            '/Subject': '',
+            '/Creator': '',
+            '/Producer': '',
+            '/CreationDate': '',
+            '/ModDate': '',
+        })
+        
+        with open(file_path, 'wb') as output_file:
+            writer.write(output_file)
+        
+        return True, 'PDF元数据已清除'
+    except ImportError:
+        return False, 'PyPDF2库未安装'
+    except Exception as e:
+        return False, f'处理PDF失败: {str(e)}'
+
+
+def _sanitize_docx_metadata(file_path):
+    """清除Word文档元数据"""
+    try:
+        from docx import Document
+        
+        doc = Document(file_path)
+        
+        core_props = doc.core_properties
+        core_props.title = '作品'
+        core_props.author = '匿名'
+        core_props.subject = ''
+        core_props.keywords = ''
+        core_props.comments = ''
+        core_props.category = ''
+        core_props.content_status = ''
+        core_props.language = ''
+        core_props.version = ''
+        
+        doc.save(file_path)
+        return True, 'Word文档元数据已清除'
+    except ImportError:
+        return False, 'python-docx库未安装'
+    except Exception as e:
+        return False, f'处理Word文档失败: {str(e)}'
+
+
+def _sanitize_image_metadata(file_path):
+    """清除图片EXIF元数据"""
+    try:
+        from PIL import Image
+        
+        img = Image.open(file_path)
+        
+        data = list(img.getdata())
+        img_without_exif = Image.new(img.mode, img.size)
+        img_without_exif.putdata(data)
+        
+        img_without_exif.save(file_path, quality=95 if img.format in ['JPEG', 'JPG'] else 'keep')
+        
+        return True, '图片EXIF元数据已清除'
+    except ImportError:
+        return False, 'Pillow库未安装'
+    except Exception as e:
+        return False, f'处理图片失败: {str(e)}'
+
+
+def sanitize_uploaded_file(file_path, original_filename):
+    """
+    检查文件扩展名并清除元数据
+    """
+    _, ext = os.path.splitext(original_filename)
+    ext = ext.lower()
+    
+    supported_extensions = ['.pdf', '.docx', '.jpg', '.jpeg', '.png', '.gif', '.tiff', '.bmp']
+    
+    if ext in supported_extensions:
+        success, message = sanitize_file_metadata(file_path, ext)
+        return success, message
+    else:
+        return False, f'不支持清除元数据的文件类型: {ext}'

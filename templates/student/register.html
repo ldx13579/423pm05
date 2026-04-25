@@ -90,9 +90,9 @@
                                 {% if mentors %}
                                 <div class="row">
                                     <div class="col-md-6 mb-3">
-                                        <label for="mentor_id" class="form-label">选择指导老师</label>
+                                        <label for="mentor_id" class="form-label">选择系统导师 <span class="text-info">（推荐）</span></label>
                                         <select class="form-select" id="mentor_id" name="mentor_id">
-                                            <option value="">请选择指导老师（可选）</option>
+                                            <option value="">不选择（或手动输入）</option>
                                             {% for mentor in mentors %}
                                                 <option value="{{ mentor.id }}" 
                                                         data-name="{{ mentor.real_name or mentor.username }}">
@@ -104,14 +104,16 @@
                                         </select>
                                     </div>
                                     <div class="col-md-6 mb-3">
-                                        <label for="mentor_name" class="form-label">或手动输入</label>
+                                        <label for="mentor_name" class="form-label">或手动输入姓名</label>
                                         <input type="text" class="form-control" id="mentor_name" name="mentor_name"
                                                placeholder="如系统中没有，请手动输入">
                                     </div>
                                 </div>
-                                <div class="form-text text-muted">
+                                <div class="alert alert-info small mb-0">
                                     <i class="bi bi-info-circle me-1"></i>
-                                    选择指导老师后，老师可以查看您的报名和作品提交进度
+                                    <strong>选择系统导师：</strong>导师可登录系统查看您的报名进度和作品提交情况<br>
+                                    <i class="bi bi-pencil me-1"></i>
+                                    <strong>手动输入姓名：</strong>仅作为记录显示，导师无法登录查看
                                 </div>
                                 {% else %}
                                 <div class="row">
@@ -121,9 +123,11 @@
                                                placeholder="请输入指导老师姓名（可选）">
                                     </div>
                                 </div>
-                                <div class="alert alert-secondary small mb-0">
-                                    <i class="bi bi-info-circle me-1"></i>
-                                    该竞赛暂无分配指导老师，您可以手动输入指导老师姓名
+                                <div class="alert alert-warning small mb-0">
+                                    <i class="bi bi-exclamation-triangle me-1"></i>
+                                    <strong>该竞赛暂无分配系统导师</strong><br>
+                                    您可以手动输入指导老师姓名（仅作为记录，导师无法登录查看）。<br>
+                                    如需导师查看进度，请联系管理员添加导师账号。
                                 </div>
                                 {% endif %}
                             </div>
@@ -174,6 +178,27 @@ document.addEventListener('DOMContentLoaded', function() {
                 teamFields.style.display = 'block';
             } else {
                 teamFields.style.display = 'none';
+            }
+        });
+    }
+    
+    const mentorSelect = document.getElementById('mentor_id');
+    const mentorNameInput = document.getElementById('mentor_name');
+    
+    if (mentorSelect && mentorNameInput) {
+        mentorSelect.addEventListener('change', function() {
+            const selectedOption = this.options[this.selectedIndex];
+            if (this.value) {
+                const mentorName = selectedOption.getAttribute('data-name') || selectedOption.text.split('(')[0].trim();
+                mentorNameInput.value = mentorName;
+                mentorNameInput.readOnly = true;
+                mentorNameInput.style.backgroundColor = '#e9ecef';
+                mentorNameInput.placeholder = '已选择系统导师';
+            } else {
+                mentorNameInput.value = '';
+                mentorNameInput.readOnly = false;
+                mentorNameInput.style.backgroundColor = '';
+                mentorNameInput.placeholder = '如系统中没有，请手动输入';
             }
         });
     }

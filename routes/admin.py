@@ -182,6 +182,13 @@ def edit_competition(competition_id):
         competition.enable_anonymization = request.form.get('enable_anonymization') == 'on'
         competition.enable_appeal = request.form.get('enable_appeal') == 'on'
         
+        if competition.enable_appeal:
+            from datetime import timedelta
+            appeal_deadline_days = request.form.get('appeal_deadline_days', 3, type=int)
+            competition.appeal_deadline = competition.submission_end + timedelta(days=appeal_deadline_days)
+        else:
+            competition.appeal_deadline = None
+        
         db.session.commit()
         flash('竞赛信息更新成功！', 'success')
         return redirect(url_for('admin.edit_competition', competition_id=competition_id))

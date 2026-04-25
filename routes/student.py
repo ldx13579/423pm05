@@ -274,6 +274,10 @@ def submit_work(registration_id):
         file_path = os.path.join(submission_dir, filename)
         file.save(file_path)
         
+        if competition.enable_anonymization:
+            from utils.anonymization import sanitize_uploaded_file
+            sanitize_success, sanitize_msg = sanitize_uploaded_file(file_path, file.filename)
+        
         submission.file_path = file_path
         submission.file_name = file.filename
         submission.file_size = os.path.getsize(file_path)

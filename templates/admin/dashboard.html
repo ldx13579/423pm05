@@ -19,8 +19,20 @@
                 <a class="nav-link" href="{{ url_for('admin.judges') }}">
                     <i class="bi bi-person-badge"></i> 评委管理
                 </a>
+                <a class="nav-link" href="{{ url_for('admin.mentors') }}">
+                    <i class="bi bi-person-check"></i> 导师管理
+                </a>
                 <a class="nav-link" href="{{ url_for('admin.categories') }}">
                     <i class="bi bi-tags"></i> 分类管理
+                </a>
+                <a class="nav-link" href="{{ url_for('admin.appeals') }}">
+                    <i class="bi bi-question-circle"></i> 申诉管理
+                </a>
+                <a class="nav-link" href="{{ url_for('admin.plagiarism_reports') }}">
+                    <i class="bi bi-exclamation-triangle"></i> 举报管理
+                </a>
+                <a class="nav-link" href="{{ url_for('admin.templates') }}">
+                    <i class="bi bi-file-earmark"></i> 模板管理
                 </a>
                 <a class="nav-link" href="{{ url_for('admin.users') }}">
                     <i class="bi bi-people"></i> 用户管理
