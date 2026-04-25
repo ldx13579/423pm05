@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+
+{% block title %}学生工作台 - 学科竞赛系统{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-2 sidebar d-none d-md-block">
+            <nav class="nav flex-column">
+                <a class="nav-link active" href="{{ url_for('student.dashboard') }}">
+                    <i class="bi bi-speedometer2"></i> 工作台
+                </a>
+                <a class="nav-link" href="{{ url_for('student.competitions') }}">
+                    <i class="bi bi-calendar-event"></i> 竞赛列表
+                </a>
+                <a class="nav-link" href="{{ url_for('student.my_registrations') }}">
+                    <i class="bi bi-file-earmark-text"></i> 我的报名
+                </a>
+                <a class="nav-link" href="{{ url_for('student.certificates') }}">
+                    <i class="bi bi-award"></i> 我的证书
+                </a>
+                <a class="nav-link" href="{{ url_for('student.appeals') }}">
+                    <i class="bi bi-question-circle"></i> 异议申诉
+                </a>
+                <a class="nav-link" href="{{ url_for('auth.profile') }}">
+                    <i class="bi bi-person-gear"></i> 个人信息
+                </a>
+            </nav>
+        </div>
+        
+        <div class="col-md-10 main-content">
+            <div class="row mb-4">
+                <div class="col">
+                    <h2><i class="bi bi-speedometer2"></i> 欢迎回来，{{ current_user.real_name or current_user.username }}</h2>
+                </div>
+            </div>
+            
+            <div class="row g-4 mb-5">
+                <div class="col-xl-3 col-md-6">
+                    <div class="stat-card">
+                        <div class="stat-icon icon-primary">
+                            <i class="bi bi-file-earmark-check"></i>
+                        </div>
+                        <div class="stat-number text-primary">{{ my_registrations|length }}</div>
+                        <div class="stat-label">已报名竞赛</div>
+                    </div>
+                </div>
+                
+                <div class="col-xl-3 col-md-6">
+                    <div class="stat-card">
+                        <div class="stat-icon icon-success">
+                            <i class="bi bi-check-circle"></i>
+                        </div>
+                        {% set approved_count = my_registrations|selectattr('status', 'equalto', 'approved')|list|length %}
+                        <div class="stat-number text-success">{{ approved_count }}</div>
+                        <div class="stat-label">审核通过</div>
+                    </div>
+                </div>
+                
+                <div class="col-xl-3 col-md-6">
+                    <div class="stat-card">
+                        <div class="stat-icon icon-warning">
+                            <i class="bi bi-clock-history"></i>
+                        </div>
+                        {% set pending_count = my_registrations|selectattr('status', 'equalto', 'pending')|list|length %}
+                        <div class="stat-number text-warning">{{ pending_count }}</div>
+                        <div class="stat-label">待审核</div>
+                    </div>
+                </div>
+                
+                <div class="col-xl-3 col-md-6">
+                    <div class="stat-card">
+                        <div class="stat-icon icon-danger">
+                            <i class="bi bi-award"></i>
+                        </div>
+                        {% set awarded_count = my_registrations|selectattr('award_id')|list|length %}
+                        <div class="stat-number text-danger">{{ awarded_count }}</div>
+                        <div class="stat-label">获得奖项</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-lg-6">
+                    <div class="card h-100">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h6 class="card-title mb-0"><i class="bi bi-file-earmark-text me-2"></i>我的报名</h6>
+                            <a href="{{ url_for('student.my_registrations') }}" class="btn btn-sm btn-outline-primary">查看全部</a>
+                        </div>
+                        <div class="card-body">
+                            {% if my_registrations %}
+                                <div class="list-group list-group-flush">
+                                    {% for reg in my_registrations[:5] %}
+                                        <div class="list-group-item px-0">
+                                            <div class="d-flex justify-content-between align-items-start">
+                                                <div>
+                                                    <h6 class="mb-1">{{ reg.competition.title }}</h6>
+                                                    <small class="text-muted">
+                                                        报名时间: {{ reg.created_at.strftime('%Y-%m-%d') }}
+                                                        {% if reg.registration_number %}
+                                                            <br>参赛编号: {{ reg.registration_number }}
+                                                        {% endif %}
+                                                    </small>
+                                                </div>
+                                                <span class="badge bg-{{ 'success' if reg.status == 'approved' else 'warning' if reg.status == 'pending' else 'danger' }}">
+                                                    {{ reg.get_status_display() }}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                <div class="text-center py-5 text-muted">
+                                    <i class="bi bi-inbox" style="font-size: 3rem;"></i>
+                                    <p class="mt-2">暂无报名记录</p>
+                                    <a href="{{ url_for('student.competitions') }}" class="btn btn-primary">
+                                        <i class="bi bi-search me-2"></i>浏览竞赛
+                                    </a>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-lg-6">
+                    <div class="card h-100">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h6 class="card-title mb-0"><i class="bi bi-calendar-event me-2"></i>可报名竞赛</h6>
+                            <a href="{{ url_for('student.competitions') }}" class="btn btn-sm btn-outline-primary">查看全部</a>
+                        </div>
+                        <div class="card-body">
+                            {% if active_competitions %}
+                                <div class="list-group list-group-flush">
+                                    {% for comp in active_competitions %}
+                                        <div class="list-group-item px-0">
+                                            <div class="d-flex justify-content-between align-items-start">
+                                                <div>
+                                                    <h6 class="mb-1">{{ comp.title }}</h6>
+                                                    <small class="text-muted">
+                                                        报名截止: {{ comp.registration_end.strftime('%Y-%m-%d %H:%M') }}
+                                                    </small>
+                                                </div>
+                                                {% if comp.id in my_registration_ids %}
+                                                    <span class="badge bg-secondary">已报名</span>
+                                                {% else %}
+                                                    <a href="{{ url_for('student.register_competition', competition_id=comp.id) }}" 
+                                                       class="btn btn-sm btn-outline-primary">
+                                                        立即报名
+                                                    </a>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                <div class="text-center py-5 text-muted">
+                                    <i class="bi bi-calendar-x" style="font-size: 3rem;"></i>
+                                    <p class="mt-2">暂无可报名的竞赛</p>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

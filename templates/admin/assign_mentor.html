@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block title %}分配导师 - 学科竞赛系统{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-2 sidebar d-none d-md-block">
+            <nav class="nav flex-column">
+                <a class="nav-link" href="{{ url_for('admin.dashboard') }}">
+                    <i class="bi bi-speedometer2"></i> 控制台
+                </a>
+                <a class="nav-link" href="{{ url_for('admin.competitions') }}">
+                    <i class="bi bi-calendar-event"></i> 竞赛管理
+                </a>
+                <a class="nav-link" href="{{ url_for('admin.registrations') }}">
+                    <i class="bi bi-file-earmark-check"></i> 报名审核
+                </a>
+                <a class="nav-link" href="{{ url_for('admin.judges') }}">
+                    <i class="bi bi-person-badge"></i> 评委管理
+                </a>
+                <a class="nav-link active" href="{{ url_for('admin.mentors') }}">
+                    <i class="bi bi-person-check"></i> 导师管理
+                </a>
+                <a class="nav-link" href="{{ url_for('admin.categories') }}">
+                    <i class="bi bi-tags"></i> 分类管理
+                </a>
+                <a class="nav-link" href="{{ url_for('admin.users') }}">
+                    <i class="bi bi-people"></i> 用户管理
+                </a>
+                <a class="nav-link" href="{{ url_for('auth.profile') }}">
+                    <i class="bi bi-person-gear"></i> 个人信息
+                </a>
+            </nav>
+        </div>
+        
+        <div class="col-md-10 main-content">
+            <div class="row mb-4">
+                <div class="col">
+                    <nav aria-label="breadcrumb">
+                        <ol class="breadcrumb">
+                            <li class="breadcrumb-item"><a href="{{ url_for('admin.dashboard') }}">控制台</a></li>
+                            <li class="breadcrumb-item"><a href="{{ url_for('admin.mentors') }}">导师管理</a></li>
+                            <li class="breadcrumb-item active">分配竞赛</li>
+                        </ol>
+                    </nav>
+                    <h2><i class="bi bi-calendar-plus"></i> 分配竞赛</h2>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-lg-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h6 class="card-title mb-0"><i class="bi bi-person me-2"></i>导师信息</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <label class="text-muted small">姓名</label>
+                                <p class="mb-0 fw-bold">{{ mentor.real_name or mentor.username }}</p>
+                            </div>
+                            {% if mentor.school %}
+                                <div class="mb-3">
+                                    <label class="text-muted small">学校</label>
+                                    <p class="mb-0">{{ mentor.school }}</p>
+                                </div>
+                            {% endif %}
+                            {% if mentor.department %}
+                                <div class="mb-3">
+                                    <label class="text-muted small">院系</label>
+                                    <p class="mb-0">{{ mentor.department }}</p>
+                                </div>
+                            {% endif %}
+                            {% if mentor.email %}
+                                <div class="mb-3">
+                                    <label class="text-muted small">邮箱</label>
+                                    <p class="mb-0">{{ mentor.email }}</p>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-lg-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h6 class="card-title mb-0"><i class="bi bi-calendar-event me-2"></i>选择竞赛</h6>
+                        </div>
+                        <div class="card-body">
+                            <form method="post">
+                                {% if competitions %}
+                                    <div class="list-group">
+                                        {% for comp in competitions %}
+                                            <label class="list-group-item d-flex align-items-start">
+                                                <input type="checkbox" name="competition_ids" value="{{ comp.id }}" 
+                                                       class="form-check-input me-3" style="margin-top: 0.25rem;"
+                                                       {% if comp.id in assigned_comp_ids %}checked{% endif %}>
+                                                <div>
+                                                    <strong>{{ comp.title }}</strong>
+                                                    <br>
+                                                    <small class="text-muted">
+                                                        报名: {{ comp.registration_start.strftime('%Y-%m-%d') }} - {{ comp.registration_end.strftime('%Y-%m-%d') }}
+                                                        <br>
+                                                        提交: {{ comp.submission_start.strftime('%Y-%m-%d') }} - {{ comp.submission_end.strftime('%Y-%m-%d') }}
+                                                    </small>
+                                                </div>
+                                            </label>
+                                        {% endfor %}
+                                    </div>
+                                {% else %}
+                                    <div class="text-center py-5 text-muted">
+                                        <i class="bi bi-calendar-event" style="font-size: 3rem;"></i>
+                                        <p class="mt-2">暂无可分配的竞赛</p>
+                                    </div>
+                                {% endif %}
+                                
+                                {% if competitions %}
+                                    <div class="mt-4 d-flex gap-2">
+                                        <button type="submit" class="btn btn-primary">
+                                            <i class="bi bi-check-circle me-1"></i> 保存分配
+                                        </button>
+                                        <a href="{{ url_for('admin.mentors') }}" class="btn btn-outline-secondary">
+                                            <i class="bi bi-x me-1"></i> 取消
+                                        </a>
+                                    </div>
+                                {% else %}
+                                    <div class="mt-4">
+                                        <a href="{{ url_for('admin.mentors') }}" class="btn btn-outline-secondary">
+                                            <i class="bi bi-arrow-left me-1"></i> 返回
+                                        </a>
+                                    </div>
+                                {% endif %}
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

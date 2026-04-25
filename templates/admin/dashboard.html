@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+
+{% block title %}管理控制台 - 学科竞赛系统{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-2 sidebar d-none d-md-block">
+            <nav class="nav flex-column">
+                <a class="nav-link active" href="{{ url_for('admin.dashboard') }}">
+                    <i class="bi bi-speedometer2"></i> 控制台
+                </a>
+                <a class="nav-link" href="{{ url_for('admin.competitions') }}">
+                    <i class="bi bi-calendar-event"></i> 竞赛管理
+                </a>
+                <a class="nav-link" href="{{ url_for('admin.registrations') }}">
+                    <i class="bi bi-file-earmark-check"></i> 报名审核
+                </a>
+                <a class="nav-link" href="{{ url_for('admin.judges') }}">
+                    <i class="bi bi-person-badge"></i> 评委管理
+                </a>
+                <a class="nav-link" href="{{ url_for('admin.mentors') }}">
+                    <i class="bi bi-person-check"></i> 导师管理
+                </a>
+                <a class="nav-link" href="{{ url_for('admin.categories') }}">
+                    <i class="bi bi-tags"></i> 分类管理
+                </a>
+                <a class="nav-link" href="{{ url_for('admin.appeals') }}">
+                    <i class="bi bi-question-circle"></i> 申诉管理
+                </a>
+                <a class="nav-link" href="{{ url_for('admin.plagiarism_reports') }}">
+                    <i class="bi bi-exclamation-triangle"></i> 举报管理
+                </a>
+                <a class="nav-link" href="{{ url_for('admin.templates') }}">
+                    <i class="bi bi-file-earmark"></i> 模板管理
+                </a>
+                <a class="nav-link" href="{{ url_for('admin.users') }}">
+                    <i class="bi bi-people"></i> 用户管理
+                </a>
+                <a class="nav-link" href="{{ url_for('auth.profile') }}">
+                    <i class="bi bi-person-gear"></i> 个人信息
+                </a>
+            </nav>
+        </div>
+        
+        <div class="col-md-10 main-content">
+            <div class="row mb-4">
+                <div class="col">
+                    <h2><i class="bi bi-speedometer2"></i> 管理控制台</h2>
+                </div>
+            </div>
+            
+            <div class="row g-4 mb-5">
+                <div class="col-xl-3 col-md-6">
+                    <div class="stat-card">
+                        <div class="stat-icon icon-primary">
+                            <i class="bi bi-calendar-event"></i>
+                        </div>
+                        <div class="stat-number text-primary">{{ total_competitions }}</div>
+                        <div class="stat-label">总竞赛数</div>
+                    </div>
+                </div>
+                
+                <div class="col-xl-3 col-md-6">
+                    <div class="stat-card">
+                        <div class="stat-icon icon-success">
+                            <i class="bi bi-lightning-charge"></i>
+                        </div>
+                        <div class="stat-number text-success">{{ active_competitions }}</div>
+                        <div class="stat-label">进行中</div>
+                    </div>
+                </div>
+                
+                <div class="col-xl-3 col-md-6">
+                    <div class="stat-card">
+                        <div class="stat-icon icon-warning">
+                            <i class="bi bi-people"></i>
+                        </div>
+                        <div class="stat-number text-warning">{{ total_users }}</div>
+                        <div class="stat-label">注册用户</div>
+                    </div>
+                </div>
+                
+                <div class="col-xl-3 col-md-6">
+                    <div class="stat-card">
+                        <div class="stat-icon icon-danger">
+                            <i class="bi bi-file-earmark-text"></i>
+                        </div>
+                        <div class="stat-number text-danger">{{ total_registrations }}</div>
+                        <div class="stat-label">报名数量</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-lg-6">
+                    <div class="card h-100">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h6 class="card-title mb-0"><i class="bi bi-clock-history me-2"></i>最近竞赛</h6>
+                            <a href="{{ url_for('admin.competitions') }}" class="btn btn-sm btn-outline-primary">查看全部</a>
+                        </div>
+                        <div class="card-body">
+                            {% if recent_competitions %}
+                                <div class="list-group list-group-flush">
+                                    {% for competition in recent_competitions %}
+                                        <div class="list-group-item px-0">
+                                            <div class="d-flex justify-content-between align-items-start">
+                                                <div>
+                                                    <h6 class="mb-1">{{ competition.title }}</h6>
+                                                    <small class="text-muted">
+                                                        <i class="bi bi-calendar me-1"></i>
+                                                        {{ competition.created_at.strftime('%Y-%m-%d') }}
+                                                    </small>
+                                                </div>
+                                                <span class="badge bg-{{ 'success' if competition.status == 'registration_open' else 'primary' if competition.status == 'submission_open' else 'secondary' }}">
+                                                    {{ competition.get_status_display() }}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                <div class="text-center py-5 text-muted">
+                                    <i class="bi bi-inbox" style="font-size: 3rem;"></i>
+                                    <p class="mt-2">暂无竞赛信息</p>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-lg-6">
+                    <div class="card h-100">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h6 class="card-title mb-0"><i class="bi bi-person-plus me-2"></i>最近报名</h6>
+                            <a href="{{ url_for('admin.registrations') }}" class="btn btn-sm btn-outline-primary">查看全部</a>
+                        </div>
+                        <div class="card-body">
+                            {% if recent_registrations %}
+                                <div class="list-group list-group-flush">
+                                    {% for reg in recent_registrations %}
+                                        <div class="list-group-item px-0">
+                                            <div class="d-flex justify-content-between align-items-start">
+                                                <div>
+                                                    <h6 class="mb-1">{{ reg.user.real_name or reg.user.username }}</h6>
+                                                    <small class="text-muted">
+                                                        <i class="bi bi-trophy me-1"></i>
+                                                        {{ reg.competition.title|truncate(30) }}
+                                                    </small>
+                                                </div>
+                                                <span class="badge bg-{{ 'success' if reg.status == 'approved' else 'warning' if reg.status == 'pending' else 'danger' }}">
+                                                    {{ reg.get_status_display() }}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                <div class="text-center py-5 text-muted">
+                                    <i class="bi bi-inbox" style="font-size: 3rem;"></i>
+                                    <p class="mt-2">暂无报名记录</p>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row mt-4">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <h6 class="card-title mb-0"><i class="bi bi-plus-circle me-2"></i>快捷操作</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="row g-3">
+                                <div class="col-md-3">
+                                    <a href="{{ url_for('admin.create_competition') }}" class="btn btn-primary w-100">
+                                        <i class="bi bi-calendar-plus me-2"></i>创建竞赛
+                                    </a>
+                                </div>
+                                <div class="col-md-3">
+                                    <a href="{{ url_for('admin.create_judge') }}" class="btn btn-success w-100">
+                                        <i class="bi bi-person-badge me-2"></i>添加评委
+                                    </a>
+                                </div>
+                                <div class="col-md-3">
+                                    <a href="{{ url_for('admin.create_category') }}" class="btn btn-warning w-100">
+                                        <i class="bi bi-tag me-2"></i>添加分类
+                                    </a>
+                                </div>
+                                <div class="col-md-3">
+                                    <a href="{{ url_for('admin.registrations') }}" class="btn btn-info w-100">
+                                        <i class="bi bi-check-square me-2"></i>审核报名
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

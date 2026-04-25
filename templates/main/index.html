@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+
+{% block title %}首页 - 学科竞赛系统{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row py-5" style="background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);">
+        <div class="col-md-8 offset-md-2 text-center text-white">
+            <h1 class="display-4 mb-4"><i class="bi bi-trophy-fill"></i> 学科竞赛系统</h1>
+            <p class="lead mb-5">打造专业的学科竞赛管理平台，助力学生创新能力培养</p>
+            <div class="d-flex justify-content-center gap-3">
+                <a href="{{ url_for('competition.list_competitions') }}" class="btn btn-primary btn-lg px-5">
+                    <i class="bi bi-search"></i> 浏览竞赛
+                </a>
+                {% if not current_user.is_authenticated %}
+                    <a href="{{ url_for('auth.register') }}" class="btn btn-success btn-lg px-5">
+                        <i class="bi bi-person-plus"></i> 立即注册
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="container py-5">
+        <div class="row g-4 mb-5">
+            <div class="col-md-3">
+                <div class="text-center p-4">
+                    <div class="mb-3">
+                        <i class="bi bi-calendar-check" style="font-size: 3rem; color: #3498db;"></i>
+                    </div>
+                    <h5 class="font-weight-bold">便捷报名</h5>
+                    <p class="text-muted small">在线填写信息，一键完成报名</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="text-center p-4">
+                    <div class="mb-3">
+                        <i class="bi bi-cloud-upload" style="font-size: 3rem; color: #27ae60;"></i>
+                    </div>
+                    <h5 class="font-weight-bold">安全提交</h5>
+                    <p class="text-muted small">断点续传，版本管理有保障</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="text-center p-4">
+                    <div class="mb-3">
+                        <i class="bi bi-eye-slash" style="font-size: 3rem; color: #f39c12;"></i>
+                    </div>
+                    <h5 class="font-weight-bold">公平评审</h5>
+                    <p class="text-muted small">盲审机制，保证评审公正</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="text-center p-4">
+                    <div class="mb-3">
+                        <i class="bi bi-award" style="font-size: 3rem; color: #e74c3c;"></i>
+                    </div>
+                    <h5 class="font-weight-bold">电子证书</h5>
+                    <p class="text-muted small">防伪认证，一键下载</p>
+                </div>
+            </div>
+        </div>
+
+        {% if active_competitions %}
+            <div class="mb-5">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h3 class="mb-0">
+                        <i class="bi bi-fire text-danger"></i> 正在进行的竞赛
+                    </h3>
+                    <a href="{{ url_for('competition.list_competitions') }}" class="btn btn-outline-primary">
+                        查看更多 <i class="bi bi-arrow-right"></i>
+                    </a>
+                </div>
+                
+                <div class="row g-4">
+                    {% for competition in active_competitions %}
+                        <div class="col-md-4">
+                            <div class="card h-100">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-start mb-3">
+                                        <span class="badge bg-{{ 'success' if competition.status == 'registration_open' else 'primary' if competition.status == 'submission_open' else 'warning' }}">
+                                            {{ competition.get_status_display() }}
+                                        </span>
+                                    </div>
+                                    <h5 class="card-title">{{ competition.title }}</h5>
+                                    <p class="card-text text-muted small">
+                                        {{ competition.description|truncate(100) }}
+                                    </p>
+                                    <div class="small text-muted">
+                                        <p class="mb-1">
+                                            <i class="bi bi-calendar"></i> 报名: {{ competition.registration_start.strftime('%Y-%m-%d') }} ~ {{ competition.registration_end.strftime('%Y-%m-%d') }}
+                                        </p>
+                                        <p class="mb-0">
+                                            <i class="bi bi-upload"></i> 提交: {{ competition.submission_start.strftime('%Y-%m-%d') }} ~ {{ competition.submission_end.strftime('%Y-%m-%d') }}
+                                        </p>
+                                    </div>
+                                </div>
+                                <div class="card-footer bg-transparent">
+                                    <a href="{{ url_for('competition.detail', competition_id=competition.id) }}" class="btn btn-primary w-100">
+                                        查看详情
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+
+        {% if recent_competitions %}
+            <div>
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h3 class="mb-0">
+                        <i class="bi bi-clock-history text-info"></i> 最近完成的竞赛
+                    </h3>
+                </div>
+                
+                <div class="row g-4">
+                    {% for competition in recent_competitions %}
+                        <div class="col-md-3">
+                            <div class="card h-100">
+                                <div class="card-body">
+                                    <span class="badge bg-secondary mb-2">已完成</span>
+                                    <h6 class="card-title">{{ competition.title }}</h6>
+                                    <p class="card-text text-muted small">
+                                        {{ competition.description|truncate(60) }}
+                                    </p>
+                                </div>
+                                <div class="card-footer bg-transparent">
+                                    <a href="{{ url_for('competition.winners', competition_id=competition.id) }}" class="btn btn-outline-success btn-sm w-100">
+                                        <i class="bi bi-trophy"></i> 获奖名单
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+
+        {% if not active_competitions and not recent_competitions %}
+            <div class="text-center py-5">
+                <i class="bi bi-inbox" style="font-size: 5rem; color: #ccc;"></i>
+                <h4 class="mt-4 text-muted">暂无竞赛信息</h4>
+                <p class="text-muted">请稍后再查看</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
