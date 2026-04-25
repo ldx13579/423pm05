@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% block title %}我的报名 - 学科竞赛系统{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-2 sidebar d-none d-md-block">
+            <nav class="nav flex-column">
+                <a class="nav-link" href="{{ url_for('student.dashboard') }}">
+                    <i class="bi bi-speedometer2"></i> 工作台
+                </a>
+                <a class="nav-link" href="{{ url_for('student.competitions') }}">
+                    <i class="bi bi-calendar-event"></i> 竞赛列表
+                </a>
+                <a class="nav-link active" href="{{ url_for('student.my_registrations') }}">
+                    <i class="bi bi-file-earmark-text"></i> 我的报名
+                </a>
+                <a class="nav-link" href="{{ url_for('student.certificates') }}">
+                    <i class="bi bi-award"></i> 我的证书
+                </a>
+                <a class="nav-link" href="{{ url_for('auth.profile') }}">
+                    <i class="bi bi-person-gear"></i> 个人信息
+                </a>
+            </nav>
+        </div>
+        
+        <div class="col-md-10 main-content">
+            <div class="row mb-4">
+                <div class="col">
+                    <h2><i class="bi bi-file-earmark-text"></i> 我的报名</h2>
+                </div>
+            </div>
+            
+            {% if registrations.items %}
+                <div class="card">
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>竞赛名称</th>
+                                        <th>报名时间</th>
+                                        <th>参赛编号</th>
+                                        <th>状态</th>
+                                        <th>奖项</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for reg in registrations.items %}
+                                        <tr>
+                                            <td>
+                                                <strong>{{ reg.competition.title }}</strong>
+                                                {% if reg.is_team %}
+                                                    <br><small class="text-muted">团队: {{ reg.team_name }}</small>
+                                                {% endif %}
+                                            </td>
+                                            <td>{{ reg.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                                            <td>
+                                                {% if reg.registration_number %}
+                                                    <code class="bg-light px-2 py-1 rounded">{{ reg.registration_number }}</code>
+                                                {% else %}
+                                                    <span class="text-muted">-</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                {% set status_class = {
+                                                    'pending': 'warning',
+                                                    'approved': 'success',
+                                                    'rejected': 'danger'
+                                                } %}
+                                                <span class="badge bg-{{ status_class.get(reg.status, 'secondary') }}">
+                                                    {{ reg.get_status_display() }}
+                                                </span>
+                                            </td>
+                                            <td>
+                                                {% if reg.award %}
+                                                    <span class="badge bg-success">{{ reg.award.award_name }}</span>
+                                                {% elif reg.status == 'approved' and reg.competition.status == 'completed' %}
+                                                    <span class="text-muted">未获奖</span>
+                                                {% else %}
+                                                    <span class="text-muted">-</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                <div class="btn-group btn-group-sm">
+                                                    <a href="{{ url_for('student.registration_detail', registration_id=reg.id) }}" 
+                                                       class="btn btn-outline-primary" title="查看详情">
+                                                        <i class="bi bi-eye"></i>
+                                                    </a>
+                                                    {% if reg.status == 'approved' and reg.competition.is_submission_open() %}
+                                                        <a href="{{ url_for('student.submit_work', registration_id=reg.id) }}" 
+                                                           class="btn btn-outline-success" title="提交作品">
+                                                            <i class="bi bi-upload"></i>
+                                                        </a>
+                                                    {% endif %}
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        {% if registrations.pages > 1 %}
+                            <nav class="mt-4">
+                                <ul class="pagination justify-content-center">
+                                    {% if registrations.has_prev %}
+                                        <li class="page-item">
+                                            <a class="page-link" href="{{ url_for('student.my_registrations', page=registrations.prev_num) }}">
+                                                <i class="bi bi-chevron-left"></i>
+                                            </a>
+                                        </li>
+                                    {% endif %}
+                                    
+                                    {% for page_num in registrations.iter_pages() %}
+                                        {% if page_num %}
+                                            <li class="page-item {{ 'active' if page_num == registrations.page else '' }}">
+                                                <a class="page-link" href="{{ url_for('student.my_registrations', page=page_num) }}">
+                                                    {{ page_num }}
+                                                </a>
+                                            </li>
+                                        {% else %}
+                                            <li class="page-item disabled"><span class="page-link">...</span></li>
+                                        {% endif %}
+                                    {% endfor %}
+                                    
+                                    {% if registrations.has_next %}
+                                        <li class="page-item">
+                                            <a class="page-link" href="{{ url_for('student.my_registrations', page=registrations.next_num) }}">
+                                                <i class="bi bi-chevron-right"></i>
+                                            </a>
+                                        </li>
+                                    {% endif %}
+                                </ul>
+                            </nav>
+                        {% endif %}
+                    </div>
+                </div>
+            {% else %}
+                <div class="card">
+                    <div class="card-body text-center py-5">
+                        <i class="bi bi-inbox" style="font-size: 4rem; color: #ccc;"></i>
+                        <h4 class="mt-3 text-muted">暂无报名记录</h4>
+                        <p class="text-muted mb-4">您还没有报名任何竞赛</p>
+                        <a href="{{ url_for('student.competitions') }}" class="btn btn-primary">
+                            <i class="bi bi-search me-2"></i>浏览竞赛
+                        </a>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

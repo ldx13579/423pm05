@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+
+{% block title %}模板下载中心 - 学科竞赛系统{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row mb-5">
+        <div class="col-12 text-center">
+            <h2><i class="bi bi-file-earmark-arrow-down text-primary me-2"></i>模板下载中心</h2>
+            <p class="text-muted mt-2">下载各类竞赛相关模板文件</p>
+        </div>
+    </div>
+    
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3 align-items-end">
+                <div class="col-md-6">
+                    <label class="form-label">竞赛筛选</label>
+                    <select name="competition_id" class="form-select" onchange="this.form.submit()">
+                        <option value="">通用模板</option>
+                        {% for comp in competitions %}
+                            <option value="{{ comp.id }}" {% if competition_id == comp.id %}selected{% endif %}>
+                                {{ comp.title }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    {% if templates %}
+                        <a href="{{ url_for('main.download_template_bundle', competition_id=competition_id) }}" class="btn btn-primary">
+                            <i class="bi bi-file-zip me-1"></i> 一键打包下载
+                        </a>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    {% if templates %}
+        <div class="row g-4">
+            {% for template in templates %}
+                <div class="col-xl-3 col-md-6">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <div class="d-flex mb-3">
+                                <div class="me-3">
+                                    {% set icon_map = {
+                                        'registration_form': 'bi-file-text text-primary',
+                                        'cover_page': 'bi-image text-success',
+                                        'format_guide': 'bi-journal-text text-info',
+                                        'other': 'bi-file-earmark text-secondary'
+                                    } %}
+                                    <i class="bi {{ icon_map.get(template.template_type, 'bi-file-earmark text-secondary') }}" 
+                                       style="font-size: 2rem;"></i>
+                                </div>
+                                <div class="flex-grow-1">
+                                    <h6 class="card-title mb-1">{{ template.name }}</h6>
+                                    {% set type_labels = {
+                                        'registration_form': '报名表',
+                                        'cover_page': '作品封面',
+                                        'format_guide': '格式规范',
+                                        'other': '其他'
+                                    } %}
+                                    {% set type_colors = {
+                                        'registration_form': 'primary',
+                                        'cover_page': 'success',
+                                        'format_guide': 'info',
+                                        'other': 'secondary'
+                                    } %}
+                                    <span class="badge bg-{{ type_colors.get(template.template_type, 'secondary') }}">
+                                        {{ type_labels.get(template.template_type, '其他') }}
+                                    </span>
+                                </div>
+                            </div>
+                            
+                            {% if template.description %}
+                                <p class="card-text text-muted small mb-3">
+                                    {{ template.description|truncate(80) }}
+                                </p>
+                            {% endif %}
+                            
+                            <div class="small text-muted">
+                                <p class="mb-1">
+                                    <i class="bi bi-file-earmark me-1"></i>
+                                    {{ template.file_name }}
+                                </p>
+                                <p class="mb-0">
+                                    <i class="bi bi-download me-1"></i>
+                                    {{ template.download_count }} 次下载
+                                </p>
+                            </div>
+                        </div>
+                        <div class="card-footer bg-transparent">
+                            <a href="{{ url_for('main.download_template', template_id=template.id) }}" 
+                               class="btn btn-outline-primary w-100">
+                                <i class="bi bi-download me-1"></i> 下载
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+        
+        {% if pagination.pages > 1 %}
+            <nav class="mt-5">
+                <ul class="pagination justify-content-center">
+                    {% if pagination.has_prev %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('main.template_downloads', page=pagination.prev_num, competition_id=competition_id) }}">
+                                <i class="bi bi-chevron-left"></i>
+                            </a>
+                        </li>
+                    {% endif %}
+                    
+                    {% for page in pagination.iter_pages() %}
+                        {% if page %}
+                            <li class="page-item {{ 'active' if page == pagination.page else '' }}">
+                                <a class="page-link" href="{{ url_for('main.template_downloads', page=page, competition_id=competition_id) }}">
+                                    {{ page }}
+                                </a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled"><span class="page-link">...</span></li>
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {% if pagination.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('main.template_downloads', page=pagination.next_num, competition_id=competition_id) }}">
+                                <i class="bi bi-chevron-right"></i>
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        {% endif %}
+    {% else %}
+        <div class="card">
+            <div class="card-body text-center py-5">
+                <i class="bi bi-file-earmark-x" style="font-size: 4rem; color: #6c757d;"></i>
+                <h4 class="mt-3 text-muted">暂无模板</h4>
+                <p class="text-muted">
+                    {% if competition_id %}
+                        该竞赛暂无可用模板，请选择其他竞赛或查看通用模板
+                    {% else %}
+                        目前没有可用的模板文件
+                    {% endif %}
+                </p>
+                {% if competition_id %}
+                    <a href="{{ url_for('main.template_downloads') }}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left me-1"></i> 查看通用模板
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    {% endif %}
+    
+    <div class="alert alert-info mt-5">
+        <i class="bi bi-info-circle-fill me-2"></i>
+        <strong>提示：</strong>
+        <ul class="mb-0 mt-2">
+            <li>通用模板适用于所有竞赛</li>
+            <li>点击"一键打包下载"可一次性下载所有模板</li>
+            <li>如需要特定格式的模板，请联系竞赛管理员</li>
+        </ul>
+    </div>
+</div>
+{% endblock %}

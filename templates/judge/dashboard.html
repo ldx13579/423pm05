@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+
+{% block title %}评委工作台 - 学科竞赛系统{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-2 sidebar d-none d-md-block">
+            <nav class="nav flex-column">
+                <a class="nav-link active" href="{{ url_for('judge.dashboard') }}">
+                    <i class="bi bi-speedometer2"></i> 工作台
+                </a>
+                <a class="nav-link" href="{{ url_for('judge.competitions') }}">
+                    <i class="bi bi-calendar-event"></i> 我的竞赛
+                </a>
+                <a class="nav-link" href="{{ url_for('judge.my_scores') }}">
+                    <i class="bi bi-star"></i> 我的评分
+                </a>
+                <a class="nav-link" href="{{ url_for('auth.profile') }}">
+                    <i class="bi bi-person-gear"></i> 个人信息
+                </a>
+            </nav>
+        </div>
+        
+        <div class="col-md-10 main-content">
+            <div class="row mb-4">
+                <div class="col">
+                    <h2><i class="bi bi-speedometer2"></i> 欢迎回来，{{ current_user.real_name or current_user.username }} 评委</h2>
+                </div>
+            </div>
+            
+            <div class="row g-4 mb-5">
+                <div class="col-xl-3 col-md-6">
+                    <div class="stat-card">
+                        <div class="stat-icon icon-primary">
+                            <i class="bi bi-calendar-event"></i>
+                        </div>
+                        <div class="stat-number text-primary">{{ assignments|length }}</div>
+                        <div class="stat-label">分配的竞赛</div>
+                    </div>
+                </div>
+                
+                <div class="col-xl-3 col-md-6">
+                    <div class="stat-card">
+                        <div class="stat-icon icon-success">
+                            <i class="bi bi-lightning-charge"></i>
+                        </div>
+                        <div class="stat-number text-success">{{ competitions_in_judging|length }}</div>
+                        <div class="stat-label">评审中</div>
+                    </div>
+                </div>
+                
+                <div class="col-xl-3 col-md-6">
+                    <div class="stat-card">
+                        <div class="stat-icon icon-warning">
+                            <i class="bi bi-clock-history"></i>
+                        </div>
+                        <div class="stat-number text-warning">{{ pending_scores }}</div>
+                        <div class="stat-label">待评分</div>
+                    </div>
+                </div>
+                
+                <div class="col-xl-3 col-md-6">
+                    <div class="stat-card">
+                        <div class="stat-icon icon-danger">
+                            <i class="bi bi-check-circle"></i>
+                        </div>
+                        <div class="stat-number text-danger">{{ completed_scores }}</div>
+                        <div class="stat-label">已完成</div>
+                    </div>
+                </div>
+            </div>
+            
+            {% if competitions_in_judging %}
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h6 class="card-title mb-0"><i class="bi bi-eye me-2"></i>正在评审的竞赛</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-4">
+                            {% for comp in competitions_in_judging %}
+                                <div class="col-md-4">
+                                    <div class="card h-100 border-warning">
+                                        <div class="card-body">
+                                            <h5 class="card-title">{{ comp.title }}</h5>
+                                            <p class="card-text text-muted small">
+                                                {{ comp.description|truncate(80) }}
+                                            </p>
+                                            <a href="{{ url_for('judge.submissions', competition_id=comp.id) }}" 
+                                               class="btn btn-warning w-100">
+                                                <i class="bi bi-eye me-1"></i>进入评审
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+            
+            <div class="row">
+                <div class="col-lg-6">
+                    <div class="card h-100">
+                        <div class="card-header">
+                            <h6 class="card-title mb-0"><i class="bi bi-calendar-event me-2"></i>我负责的竞赛</h6>
+                        </div>
+                        <div class="card-body">
+                            {% if assignments %}
+                                <div class="list-group list-group-flush">
+                                    {% for assign in assignments %}
+                                        <div class="list-group-item px-0">
+                                            <div class="d-flex justify-content-between align-items-start">
+                                                <div>
+                                                    <h6 class="mb-1">{{ assign.competition.title }}</h6>
+                                                    <small class="text-muted">
+                                                        分配时间: {{ assign.assigned_at.strftime('%Y-%m-%d') }}
+                                                        {% if assign.subject_areas %}
+                                                            <br>评审领域: {{ assign.subject_areas }}
+                                                        {% endif %}
+                                                    </small>
+                                                </div>
+                                                <span class="badge bg-{{ 'warning' if assign.competition.status == 'judging' else 'success' if assign.competition.status == 'completed' else 'secondary' }}">
+                                                    {{ assign.competition.get_status_display() }}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                <div class="text-center py-5 text-muted">
+                                    <i class="bi bi-inbox" style="font-size: 3rem;"></i>
+                                    <p class="mt-2">暂无分配的竞赛</p>
+                                    <p class="small">请等待管理员分配竞赛评审任务</p>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-lg-6">
+                    <div class="card h-100">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h6 class="card-title mb-0"><i class="bi bi-star me-2"></i>快速操作</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="d-grid gap-3">
+                                <a href="{{ url_for('judge.competitions') }}" class="btn btn-primary">
+                                    <i class="bi bi-calendar-event me-2"></i>查看所有竞赛
+                                </a>
+                                <a href="{{ url_for('judge.my_scores') }}" class="btn btn-success">
+                                    <i class="bi bi-star me-2"></i>查看我的评分
+                                </a>
+                                <a href="{{ url_for('auth.profile') }}" class="btn btn-info">
+                                    <i class="bi bi-person-gear me-2"></i>修改个人信息
+                                </a>
+                            </div>
+                            
+                            <div class="mt-4 p-3 bg-light rounded">
+                                <h6 class="mb-2"><i class="bi bi-info-circle text-info"></i> 评审指南</h6>
+                                <ul class="small text-muted mb-0">
+                                    <li>请确保在评审截止前完成所有评分</li>
+                                    <li>评分采用盲审机制，您将看不到参赛者信息</li>
+                                    <li>请根据评分细则逐项打分并填写评语</li>
+                                    <li>评分提交后将无法修改，请慎重提交</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+
+{% block title %}报名竞赛 - {{ competition.title }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow-lg">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="card-title mb-0">
+                        <i class="bi bi-pencil-square me-2"></i>竞赛报名 - {{ competition.title }}
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <h6 class="alert-heading mb-2"><i class="bi bi-info-circle me-2"></i>报名须知</h6>
+                        <ul class="small mb-0">
+                            <li>报名截止时间: {{ competition.registration_end.strftime('%Y-%m-%d %H:%M') }}</li>
+                            <li>
+                                {% if competition.allow_team %}
+                                    允许团队参赛，最大团队人数: {{ competition.max_team_size }}人
+                                {% else %}
+                                    仅限个人参赛
+                                {% endif %}
+                            </li>
+                            <li>提交后请等待管理员审核</li>
+                        </ul>
+                    </div>
+                    
+                    <form method="POST" enctype="multipart/form-data">
+                        {% if competition.allow_team %}
+                            <div class="card bg-light mb-4">
+                                <div class="card-body">
+                                    <div class="form-check form-switch mb-3">
+                                        <input class="form-check-input" type="checkbox" id="is_team" name="is_team">
+                                        <label class="form-check-label" for="is_team">
+                                            <strong>以团队形式参赛</strong>
+                                        </label>
+                                    </div>
+                                    
+                                    <div id="team_fields" style="display: none;">
+                                        <div class="row">
+                                            <div class="col-md-6 mb-3">
+                                                <label for="team_name" class="form-label">团队名称</label>
+                                                <input type="text" class="form-control" id="team_name" name="team_name" placeholder="请输入团队名称">
+                                            </div>
+                                            <div class="col-md-12 mb-3">
+                                                <label for="team_members" class="form-label">团队成员信息</label>
+                                                <textarea class="form-control" id="team_members" name="team_members" rows="3" 
+                                                          placeholder="请列出团队成员姓名、学号/工号等信息，每行一人"></textarea>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endif %}
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="school" class="form-label">学校/单位</label>
+                                <input type="text" class="form-control" id="school" name="school" 
+                                       value="{{ current_user.organization or '' }}"
+                                       placeholder="请输入学校或单位名称">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="major" class="form-label">专业/部门</label>
+                                <input type="text" class="form-control" id="major" name="major" 
+                                       placeholder="请输入专业或部门">
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-4">
+                                <label for="grade" class="form-label">年级/职称</label>
+                                <input type="text" class="form-control" id="grade" name="grade" 
+                                       placeholder="如：大一、研二、工程师等">
+                            </div>
+                            <div class="col-md-6 mb-4">
+                                <label for="materials" class="form-label">报名材料</label>
+                                <input type="file" class="form-control" id="materials" name="materials"
+                                       accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+                                <div class="form-text">可选，支持PDF、Word、图片格式</div>
+                            </div>
+                        </div>
+                        
+                        <div class="card bg-light mb-4">
+                            <div class="card-body">
+                                <h6 class="mb-3"><i class="bi bi-person-check me-2"></i>指导老师（可选）</h6>
+                                {% if mentors %}
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label for="mentor_id" class="form-label">选择指导老师</label>
+                                        <select class="form-select" id="mentor_id" name="mentor_id">
+                                            <option value="">请选择指导老师（可选）</option>
+                                            {% for mentor in mentors %}
+                                                <option value="{{ mentor.id }}" 
+                                                        data-name="{{ mentor.real_name or mentor.username }}">
+                                                    {{ mentor.real_name or mentor.username }}
+                                                    {% if mentor.school %}({{ mentor.school }}){% endif %}
+                                                    {% if mentor.department %}- {{ mentor.department }}{% endif %}
+                                                </option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label for="mentor_name" class="form-label">或手动输入</label>
+                                        <input type="text" class="form-control" id="mentor_name" name="mentor_name"
+                                               placeholder="如系统中没有，请手动输入">
+                                    </div>
+                                </div>
+                                <div class="form-text text-muted">
+                                    <i class="bi bi-info-circle me-1"></i>
+                                    选择指导老师后，老师可以查看您的报名和作品提交进度
+                                </div>
+                                {% else %}
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label for="mentor_name" class="form-label">指导老师姓名</label>
+                                        <input type="text" class="form-control" id="mentor_name" name="mentor_name"
+                                               placeholder="请输入指导老师姓名（可选）">
+                                    </div>
+                                </div>
+                                <div class="alert alert-secondary small mb-0">
+                                    <i class="bi bi-info-circle me-1"></i>
+                                    该竞赛暂无分配指导老师，您可以手动输入指导老师姓名
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        {% if competition.submission_requirements %}
+                            <div class="card bg-light mb-4">
+                                <div class="card-header">
+                                    <h6 class="card-title mb-0"><i class="bi bi-file-text me-2"></i>作品提交要求</h6>
+                                </div>
+                                <div class="card-body">
+                                    <p class="mb-0">{{ competition.submission_requirements }}</p>
+                                </div>
+                            </div>
+                        {% endif %}
+                        
+                        {% if competition.allowed_file_types %}
+                            <div class="alert alert-secondary">
+                                <i class="bi bi-paperclip me-2"></i>
+                                <strong>允许的文件类型:</strong> {{ competition.allowed_file_types }}
+                            </div>
+                        {% endif %}
+                        
+                        <div class="d-flex justify-content-between">
+                            <a href="{{ url_for('student.competitions') }}" class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-left me-1"></i>取消报名
+                            </a>
+                            <button type="submit" class="btn btn-primary" onclick="return confirm('确认提交报名信息吗？')">
+                                <i class="bi bi-check-circle me-1"></i>提交报名
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const isTeamCheckbox = document.getElementById('is_team');
+    const teamFields = document.getElementById('team_fields');
+    
+    if (isTeamCheckbox && teamFields) {
+        isTeamCheckbox.addEventListener('change', function() {
+            if (this.checked) {
+                teamFields.style.display = 'block';
+            } else {
+                teamFields.style.display = 'none';
+            }
+        });
+    }
+});
+</script>
+{% endblock %}
+{% endblock %}
