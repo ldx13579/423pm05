@@ -4,6 +4,7 @@ from flask_login import LoginManager, current_user
 from config import config
 from datetime import datetime
 import os
+import re
 
 db = SQLAlchemy()
 login_manager = LoginManager()
@@ -33,12 +34,24 @@ def create_app(config_name='default'):
     from routes.judge import judge as judge_blueprint
     app.register_blueprint(judge_blueprint, url_prefix='/judge')
     
+    from routes.mentor import mentor as mentor_blueprint
+    app.register_blueprint(mentor_blueprint, url_prefix='/mentor')
+    
     from routes.main import main as main_blueprint
     app.register_blueprint(main_blueprint)
     
     @app.context_processor
     def inject_now():
         return {'now': datetime.utcnow()}
+    
+    @app.template_filter('nl2br')
+    def nl2br_filter(s):
+        if s is None:
+            return ''
+        s = str(s)
+        s = s.replace('\r\n', '\n').replace('\r', '\n')
+        s = s.replace('\n', '<br>\n')
+        return s
     
     @app.errorhandler(404)
     def page_not_found(e):

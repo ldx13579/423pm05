@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+
+{% block title %}团队详情 - 学科竞赛系统{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-2 sidebar d-none d-md-block">
+            <nav class="nav flex-column">
+                <a class="nav-link" href="{{ url_for('mentor.dashboard') }}">
+                    <i class="bi bi-speedometer2"></i> 工作台
+                </a>
+                <a class="nav-link" href="{{ url_for('mentor.competitions') }}">
+                    <i class="bi bi-calendar-event"></i> 我的竞赛
+                </a>
+                <a class="nav-link active" href="{{ url_for('mentor.teams') }}">
+                    <i class="bi bi-people"></i> 指导团队
+                </a>
+                <a class="nav-link" href="{{ url_for('mentor.appeals') }}">
+                    <i class="bi bi-question-circle"></i> 异议申诉
+                </a>
+                <a class="nav-link" href="{{ url_for('auth.profile') }}">
+                    <i class="bi bi-person-gear"></i> 个人信息
+                </a>
+            </nav>
+        </div>
+        
+        <div class="col-md-10 main-content">
+            <div class="row mb-4">
+                <div class="col">
+                    <nav aria-label="breadcrumb">
+                        <ol class="breadcrumb">
+                            <li class="breadcrumb-item"><a href="{{ url_for('mentor.dashboard') }}">工作台</a></li>
+                            <li class="breadcrumb-item"><a href="{{ url_for('mentor.teams') }}">指导团队</a></li>
+                            <li class="breadcrumb-item active">团队详情</li>
+                        </ol>
+                    </nav>
+                    <h2><i class="bi bi-people"></i> 团队详情</h2>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-lg-8">
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <h6 class="card-title mb-0"><i class="bi bi-info-circle me-2"></i>基本信息</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="text-muted small">团队名称</label>
+                                    <p class="mb-0 fw-bold">{{ registration.team_name or registration.user.real_name }}</p>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="text-muted small">竞赛名称</label>
+                                    <p class="mb-0">{{ registration.competition.title }}</p>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="text-muted small">参赛编号</label>
+                                    <p class="mb-0">
+                                        {% if registration.registration_number %}
+                                            <span class="badge bg-info">{{ registration.registration_number }}</span>
+                                        {% else %}
+                                            <span class="text-muted">待分配</span>
+                                        {% endif %}
+                                    </p>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="text-muted small">报名状态</label>
+                                    <p class="mb-0">
+                                        <span class="badge bg-{{ 'warning' if registration.status == 'pending' else 'success' if registration.status == 'approved' else 'danger' }}">
+                                            {{ registration.get_status_display() }}
+                                        </span>
+                                    </p>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="text-muted small">联系人</label>
+                                    <p class="mb-0">{{ registration.user.real_name or registration.user.username }}</p>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="text-muted small">联系邮箱</label>
+                                    <p class="mb-0">{{ registration.user.email or '-' }}</p>
+                                </div>
+                                {% if registration.team_members %}
+                                    <div class="col-12 mb-3">
+                                        <label class="text-muted small">团队成员</label>
+                                        <p class="mb-0">{{ registration.team_members }}</p>
+                                    </div>
+                                {% endif %}
+                                {% if registration.school %}
+                                    <div class="col-md-6 mb-3">
+                                        <label class="text-muted small">学校</label>
+                                        <p class="mb-0">{{ registration.school }}</p>
+                                    </div>
+                                {% endif %}
+                                {% if registration.department %}
+                                    <div class="col-md-6 mb-3">
+                                        <label class="text-muted small">院系</label>
+                                        <p class="mb-0">{{ registration.department }}</p>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h6 class="card-title mb-0"><i class="bi bi-file-earmark-text me-2"></i>作品提交记录</h6>
+                        </div>
+                        <div class="card-body">
+                            {% if submissions %}
+                                <div class="list-group">
+                                    {% for submission in submissions %}
+                                        <div class="list-group-item">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <div>
+                                                    <h6 class="mb-1">
+                                                        <i class="bi bi-file-earmark me-2"></i>
+                                                        {{ submission.title or '版本 ' + submission.version|string }}
+                                                    </h6>
+                                                    <small class="text-muted">
+                                                        版本: v{{ submission.version }} | 
+                                                        提交时间: {{ submission.submitted_at.strftime('%Y-%m-%d %H:%M') if submission.submitted_at else '-' }}
+                                                    </small>
+                                                    {% if submission.description %}
+                                                        <p class="text-muted small mb-0 mt-1">{{ submission.description }}</p>
+                                                    {% endif %}
+                                                </div>
+                                                <div>
+                                                    <span class="badge bg-{{ 'success' if submission.status == 'submitted' else 'secondary' }}">
+                                                        {{ submission.get_status_display() }}
+                                                    </span>
+                                                    {% if submission.file_path %}
+                                                        <a href="{{ url_for('mentor.download_submission', submission_id=submission.id) }}" class="btn btn-sm btn-outline-primary ms-2">
+                                                            <i class="bi bi-download me-1"></i> 下载
+                                                        </a>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                <div class="text-center py-5 text-muted">
+                                    <i class="bi bi-file-earmark-x" style="font-size: 3rem;"></i>
+                                    <p class="mt-2">暂无作品提交记录</p>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-lg-4">
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <h6 class="card-title mb-0"><i class="bi bi-trophy me-2"></i>竞赛信息</h6>
+                        </div>
+                        <div class="card-body">
+                            <p class="fw-bold">{{ registration.competition.title }}</p>
+                            <div class="small text-muted">
+                                <p class="mb-1"><i class="bi bi-calendar-check me-1"></i> 报名截止: {{ registration.competition.registration_end.strftime('%Y-%m-%d') }}</p>
+                                <p class="mb-1"><i class="bi bi-file-earmark-check me-1"></i> 提交截止: {{ registration.competition.submission_end.strftime('%Y-%m-%d') }}</p>
+                                <p class="mb-1"><i class="bi bi-people me-1"></i> 状态: {{ registration.competition.get_status_display() }}</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    {% if registration.final_score is not none and registration.award %}
+                        <div class="card mb-4 border-success">
+                            <div class="card-header bg-success text-white">
+                                <h6 class="card-title mb-0"><i class="bi bi-award me-2"></i>获奖情况</h6>
+                            </div>
+                            <div class="card-body">
+                                <p class="mb-1">最终排名: <strong>第 {{ registration.final_rank }} 名</strong></p>
+                                <p class="mb-1">最终得分: <strong>{{ registration.final_score|round(2) }}</strong></p>
+                                <p class="mb-0">获得奖项: <span class="badge bg-{{ 'warning' if registration.award.name == '一等奖' else 'secondary' if registration.award.name == '二等奖' else 'info' }}">{{ registration.award.name }}</span></p>
+                            </div>
+                        </div>
+                    {% endif %}
+                    
+                    <div class="card">
+                        <div class="card-header">
+                            <h6 class="card-title mb-0"><i class="bi bi-question-circle me-2"></i>快捷操作</h6>
+                        </div>
+                        <div class="card-body">
+                            {% if registration.status == 'approved' and registration.competition.status == 'submission_open' %}
+                                <div class="d-grid gap-2">
+                                    <div class="alert alert-info small mb-0">
+                                        <i class="bi bi-info-circle me-1"></i>
+                                        竞赛正在提交期，请提醒团队按时提交作品
+                                    </div>
+                                </div>
+                            {% elif registration.competition.status == 'judging' %}
+                                <div class="d-grid gap-2">
+                                    <div class="alert alert-warning small mb-0">
+                                        <i class="bi bi-hourglass-split me-1"></i>
+                                        竞赛正在评审中，请耐心等待结果
+                                    </div>
+                                </div>
+                            {% elif registration.competition.status == 'completed' %}
+                                <div class="d-grid gap-2">
+                                    {% if registration.competition.enable_appeal %}
+                                        <a href="{{ url_for('mentor.create_appeal') }}" class="btn btn-warning">
+                                            <i class="bi bi-question-circle me-1"></i> 提交申诉
+                                        </a>
+                                    {% endif %}
+                                    {% if registration.certificates.first() %}
+                                        <div class="alert alert-success small mb-0">
+                                            <i class="bi bi-check-circle me-1"></i>
+                                            电子证书已生成
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

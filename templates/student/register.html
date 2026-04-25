@@ -84,6 +84,51 @@
                             </div>
                         </div>
                         
+                        <div class="card bg-light mb-4">
+                            <div class="card-body">
+                                <h6 class="mb-3"><i class="bi bi-person-check me-2"></i>指导老师（可选）</h6>
+                                {% if mentors %}
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label for="mentor_id" class="form-label">选择指导老师</label>
+                                        <select class="form-select" id="mentor_id" name="mentor_id">
+                                            <option value="">请选择指导老师（可选）</option>
+                                            {% for mentor in mentors %}
+                                                <option value="{{ mentor.id }}" 
+                                                        data-name="{{ mentor.real_name or mentor.username }}">
+                                                    {{ mentor.real_name or mentor.username }}
+                                                    {% if mentor.school %}({{ mentor.school }}){% endif %}
+                                                    {% if mentor.department %}- {{ mentor.department }}{% endif %}
+                                                </option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label for="mentor_name" class="form-label">或手动输入</label>
+                                        <input type="text" class="form-control" id="mentor_name" name="mentor_name"
+                                               placeholder="如系统中没有，请手动输入">
+                                    </div>
+                                </div>
+                                <div class="form-text text-muted">
+                                    <i class="bi bi-info-circle me-1"></i>
+                                    选择指导老师后，老师可以查看您的报名和作品提交进度
+                                </div>
+                                {% else %}
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label for="mentor_name" class="form-label">指导老师姓名</label>
+                                        <input type="text" class="form-control" id="mentor_name" name="mentor_name"
+                                               placeholder="请输入指导老师姓名（可选）">
+                                    </div>
+                                </div>
+                                <div class="alert alert-secondary small mb-0">
+                                    <i class="bi bi-info-circle me-1"></i>
+                                    该竞赛暂无分配指导老师，您可以手动输入指导老师姓名
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
                         {% if competition.submission_requirements %}
                             <div class="card bg-light mb-4">
                                 <div class="card-header">

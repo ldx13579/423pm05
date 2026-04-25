@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block title %}获奖公示 - 学科竞赛系统{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row mb-5">
+        <div class="col-12 text-center">
+            <h2><i class="bi bi-trophy-fill text-warning me-2"></i>获奖公示</h2>
+            <p class="text-muted mt-2">各学科竞赛获奖名单公示</p>
+        </div>
+    </div>
+    
+    {% if competitions %}
+        <div class="row g-4">
+            {% for comp in competitions %}
+                <div class="col-xl-4 col-md-6">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                <h5 class="card-title mb-0">{{ comp.title }}</h5>
+                                <span class="badge bg-warning">
+                                    <i class="bi bi-clock me-1"></i>公示中
+                                </span>
+                            </div>
+                            
+                            <p class="card-text text-muted small mb-3">
+                                {{ comp.description|truncate(100) }}
+                            </p>
+                            
+                            <div class="small text-muted">
+                                <p class="mb-1">
+                                    <i class="bi bi-calendar-event me-1"></i>
+                                    公示时间: {{ comp.publicity_start.strftime('%Y-%m-%d') }} - {{ comp.publicity_end.strftime('%Y-%m-%d') }}
+                                </p>
+                                {% if comp.publicity_end %}
+                                    {% set remaining = comp.publicity_end - now %}
+                                    {% if remaining.total_seconds() > 0 %}
+                                        <p class="mb-0">
+                                            <i class="bi bi-hourglass-split me-1 text-warning"></i>
+                                            剩余: {{ remaining.days }}天
+                                        </p>
+                                    {% else %}
+                                        <p class="mb-0">
+                                            <i class="bi bi-check-circle me-1 text-success"></i>
+                                            公示已结束
+                                        </p>
+                                    {% endif %}
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="card-footer bg-transparent">
+                            <div class="d-flex gap-2">
+                                <a href="{{ url_for('main.publicity_detail', competition_id=comp.id) }}" class="btn btn-outline-primary w-100">
+                                    <i class="bi bi-eye me-1"></i> 查看名单
+                                </a>
+                                <a href="{{ url_for('main.report_plagiarism', competition_id=comp.id) }}" class="btn btn-outline-danger">
+                                    <i class="bi bi-exclamation-triangle me-1"></i> 举报
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+        
+        {% if pagination.pages > 1 %}
+            <nav class="mt-5">
+                <ul class="pagination justify-content-center">
+                    {% if pagination.has_prev %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('main.publicity_list', page=pagination.prev_num) }}">
+                                <i class="bi bi-chevron-left"></i>
+                            </a>
+                        </li>
+                    {% endif %}
+                    
+                    {% for page in pagination.iter_pages() %}
+                        {% if page %}
+                            <li class="page-item {{ 'active' if page == pagination.page else '' }}">
+                                <a class="page-link" href="{{ url_for('main.publicity_list', page=page) }}">
+                                    {{ page }}
+                                </a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled"><span class="page-link">...</span></li>
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {% if pagination.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('main.publicity_list', page=pagination.next_num) }}">
+                                <i class="bi bi-chevron-right"></i>
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        {% endif %}
+    {% else %}
+        <div class="card">
+            <div class="card-body text-center py-5">
+                <i class="bi bi-trophy-fill" style="font-size: 4rem; color: #6c757d;"></i>
+                <h4 class="mt-3 text-muted">暂无公示</h4>
+                <p class="text-muted">
+                    目前没有正在公示的获奖名单
+                </p>
+                <a href="{{ url_for('main.index') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left me-1"></i> 返回首页
+                </a>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

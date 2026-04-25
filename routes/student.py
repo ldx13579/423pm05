@@ -2,7 +2,7 @@ from functools import wraps
 from flask import Blueprint, render_template, redirect, url_for, request, flash, abort, send_from_directory, jsonify
 from flask_login import login_required, current_user
 from app import db
-from models import Competition, Registration, Submission, SubmissionVersion, AwardSetting
+from models import Competition, Registration, Submission, SubmissionVersion, AwardSetting, Appeal
 from datetime import datetime
 from werkzeug.utils import secure_filename
 import os
@@ -100,6 +100,8 @@ def register_competition(competition_id):
         school = request.form.get('school')
         major = request.form.get('major')
         grade = request.form.get('grade')
+        mentor_id = request.form.get('mentor_id', type=int)
+        mentor_name = request.form.get('mentor_name')
         
         materials_path = None
         materials_filename = None
@@ -129,6 +131,8 @@ def register_competition(competition_id):
             school=school,
             major=major,
             grade=grade,
+            mentor_id=mentor_id,
+            mentor_name=mentor_name,
             materials_path=materials_path,
             materials_filename=materials_filename,
             status=Registration.STATUS_PENDING
@@ -140,8 +144,21 @@ def register_competition(competition_id):
         flash('报名提交成功，请等待审核', 'success')
         return redirect(url_for('student.my_registrations'))
     
+    from models import MentorAssignment, User
+    
+    mentor_assignments = MentorAssignment.query.filter_by(
+        competition_id=competition_id,
+        is_active=True
+    ).all()
+    
+    mentors = []
+    for assignment in mentor_assignments:
+        if assignment.mentor:
+            mentors.append(assignment.mentor)
+    
     return render_template('student/register.html',
-                         competition=competition)
+                         competition=competition,
+                         mentors=mentors)
 
 @student.route('/my-registrations')
 @login_required
@@ -422,3 +439,101 @@ def download_certificate(certificate_id):
     filename = os.path.basename(certificate.file_path)
     
     return send_from_directory(directory, filename, as_attachment=True)
+
+@student.route('/appeals')
+@login_required
+@student_required
+def appeals():
+    page = request.args.get('page', 1, type=int)
+    status_filter = request.args.get('status', None)
+    
+    query = Appeal.query.filter_by(user_id=current_user.id)
+    
+    if status_filter:
+        query = query.filter_by(status=status_filter)
+    
+    query = query.order_by(Appeal.created_at.desc())
+    pagination = query.paginate(page=page, per_page=20, error_out=False)
+    
+    return render_template('student/appeals.html',
+                         appeals=pagination.items,
+                         pagination=pagination,
+                         status_filter=status_filter)
+
+@student.route('/appeal/create', methods=['GET', 'POST'])
+@login_required
+@student_required
+def create_appeal():
+    if request.method == 'POST':
+        competition_id = request.form.get('competition_id', type=int)
+        registration_id = request.form.get('registration_id', type=int)
+        appeal_type = request.form.get('appeal_type')
+        subject = request.form.get('subject')
+        content = request.form.get('content')
+        
+        registration = Registration.query.get_or_404(registration_id)
+        
+        if registration.user_id != current_user.id:
+            abort(403)
+        
+        evidence_path = None
+        evidence_filename = None
+        
+        if 'evidence' in request.files:
+            file = request.files['evidence']
+            if file and file.filename:
+                if allowed_file(file.filename, 'document'):
+                    filename = secure_filename(file.filename)
+                    timestamp = datetime.now().strftime('%Y%m%d%H%M%S')
+                    filename = f"appeal_{timestamp}_{filename}"
+                    appeal_dir = os.path.join(Config.UPLOAD_FOLDER, 'appeals')
+                    os.makedirs(appeal_dir, exist_ok=True)
+                    evidence_path = os.path.join(appeal_dir, filename)
+                    file.save(evidence_path)
+                    evidence_filename = file.filename
+        
+        appeal = Appeal(
+            competition_id=competition_id,
+            registration_id=registration_id,
+            user_id=current_user.id,
+            appeal_type=appeal_type,
+            subject=subject,
+            content=content,
+            evidence_path=evidence_path,
+            evidence_filename=evidence_filename,
+            status=Appeal.STATUS_PENDING
+        )
+        
+        db.session.add(appeal)
+        db.session.commit()
+        
+        flash('申诉已提交，请等待管理员审核', 'success')
+        return redirect(url_for('student.appeals'))
+    
+    my_registrations = Registration.query.filter_by(
+        user_id=current_user.id,
+        status=Registration.STATUS_APPROVED
+    ).all()
+    
+    appeal_types = [
+        ('score', '评分异议'),
+        ('award', '奖项异议'),
+        ('process', '流程异议'),
+        ('other', '其他')
+    ]
+    
+    return render_template('student/appeal_form.html',
+                         my_registrations=my_registrations,
+                         appeal_types=appeal_types)
+
+@student.route('/appeal/<int:appeal_id>')
+@login_required
+@student_required
+def appeal_detail(appeal_id):
+    appeal = Appeal.query.get_or_404(appeal_id)
+    
+    if appeal.user_id != current_user.id:
+        abort(403)
+    
+    return render_template('student/appeal_detail.html',
+                         appeal=appeal)

@@ -38,6 +38,12 @@ class User(UserMixin, db.Model):
     def is_student(self):
         return self.role == 'student'
     
+    def is_mentor(self):
+        return self.role == 'mentor'
+    
+    mentor_assignments = db.relationship('MentorAssignment', backref='mentor', lazy='dynamic', foreign_keys='MentorAssignment.mentor_id')
+    mentored_registrations = db.relationship('Registration', backref='mentor', lazy='dynamic', foreign_keys='Registration.mentor_id')
+    
     def __repr__(self):
         return f'<User {self.username}>'
 
@@ -102,6 +108,18 @@ class Competition(db.Model):
     rules = db.relationship('CompetitionRule', backref='competition', lazy='dynamic', cascade='all, delete-orphan')
     judge_assignments = db.relationship('JudgeAssignment', backref='competition', lazy='dynamic', cascade='all, delete-orphan')
     submissions = db.relationship('Submission', backref='competition', lazy='dynamic', cascade='all, delete-orphan')
+    
+    enable_anonymization = db.Column(db.Boolean, default=True)
+    enable_appeal = db.Column(db.Boolean, default=True)
+    appeal_deadline = db.Column(db.DateTime, nullable=True)
+    
+    enable_publicity = db.Column(db.Boolean, default=True)
+    publicity_start = db.Column(db.DateTime, nullable=True)
+    publicity_end = db.Column(db.DateTime, nullable=True)
+    
+    templates = db.relationship('CompetitionTemplate', backref='competition', lazy='dynamic', cascade='all, delete-orphan')
+    appeals = db.relationship('Appeal', backref='competition', lazy='dynamic', cascade='all, delete-orphan')
+    plagiarism_reports = db.relationship('PlagiarismReport', backref='competition', lazy='dynamic', cascade='all, delete-orphan')
     
     def get_status_display(self):
         status_map = {
@@ -209,8 +227,12 @@ class Registration(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
+    mentor_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
+    mentor_name = db.Column(db.String(100), nullable=True)
+    
     submissions = db.relationship('Submission', backref='registration', lazy='dynamic', cascade='all, delete-orphan')
     certificates = db.relationship('Certificate', backref='registration', lazy='dynamic', cascade='all, delete-orphan')
+    appeals = db.relationship('Appeal', backref='registration', lazy='dynamic', cascade='all, delete-orphan')
     
     def get_status_display(self):
         status_map = {
@@ -374,3 +396,151 @@ class Certificate(db.Model):
     
     def __repr__(self):
         return f'<Certificate {self.certificate_number}>'
+
+class MentorAssignment(db.Model):
+    __tablename__ = 'mentor_assignments'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    mentor_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    competition_id = db.Column(db.Integer, db.ForeignKey('competitions.id'), nullable=False)
+    
+    subject_areas = db.Column(db.String(500), nullable=True)
+    max_teams = db.Column(db.Integer, default=10)
+    is_active = db.Column(db.Boolean, default=True)
+    
+    assigned_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    __table_args__ = (db.UniqueConstraint('mentor_id', 'competition_id'),)
+    
+    def __repr__(self):
+        return f'<MentorAssignment {self.mentor_id}-{self.competition_id}>'
+
+class CompetitionTemplate(db.Model):
+    __tablename__ = 'competition_templates'
+    
+    TYPE_REGISTRATION_FORM = 'registration_form'
+    TYPE_COVER_PAGE = 'cover_page'
+    TYPE_FORMAT_GUIDE = 'format_guide'
+    TYPE_OTHER = 'other'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    competition_id = db.Column(db.Integer, db.ForeignKey('competitions.id'), nullable=False)
+    
+    template_type = db.Column(db.String(30), nullable=False)
+    template_name = db.Column(db.String(200), nullable=False)
+    description = db.Column(db.Text, nullable=True)
+    
+    file_path = db.Column(db.String(500), nullable=False)
+    file_name = db.Column(db.String(200), nullable=False)
+    file_size = db.Column(db.BigInteger, nullable=False)
+    file_type = db.Column(db.String(50), nullable=True)
+    
+    sort_order = db.Column(db.Integer, default=0)
+    is_active = db.Column(db.Boolean, default=True)
+    download_count = db.Column(db.Integer, default=0)
+    
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    def get_type_display(self):
+        type_map = {
+            self.TYPE_REGISTRATION_FORM: '报名表',
+            self.TYPE_COVER_PAGE: '作品封面',
+            self.TYPE_FORMAT_GUIDE: '格式规范',
+            self.TYPE_OTHER: '其他'
+        }
+        return type_map.get(self.template_type, self.template_type)
+    
+    def __repr__(self):
+        return f'<CompetitionTemplate {self.template_name}>'
+
+class Appeal(db.Model):
+    __tablename__ = 'appeals'
+    
+    STATUS_PENDING = 'pending'
+    STATUS_UNDER_REVIEW = 'under_review'
+    STATUS_RESOLVED = 'resolved'
+    STATUS_DISMISSED = 'dismissed'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    competition_id = db.Column(db.Integer, db.ForeignKey('competitions.id'), nullable=False)
+    registration_id = db.Column(db.Integer, db.ForeignKey('registrations.id'), nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    
+    appeal_type = db.Column(db.String(50), nullable=False)
+    subject = db.Column(db.String(200), nullable=False)
+    content = db.Column(db.Text, nullable=False)
+    
+    evidence_path = db.Column(db.String(500), nullable=True)
+    evidence_filename = db.Column(db.String(200), nullable=True)
+    
+    status = db.Column(db.String(30), default=STATUS_PENDING, nullable=False)
+    
+    reviewer_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
+    review_notes = db.Column(db.Text, nullable=True)
+    reviewed_at = db.Column(db.DateTime, nullable=True)
+    
+    resolution = db.Column(db.Text, nullable=True)
+    
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    def get_status_display(self):
+        status_map = {
+            self.STATUS_PENDING: '待处理',
+            self.STATUS_UNDER_REVIEW: '复核中',
+            self.STATUS_RESOLVED: '已解决',
+            self.STATUS_DISMISSED: '已驳回'
+        }
+        return status_map.get(self.status, self.status)
+    
+    def __repr__(self):
+        return f'<Appeal {self.id}>'
+
+class PlagiarismReport(db.Model):
+    __tablename__ = 'plagiarism_reports'
+    
+    STATUS_PENDING = 'pending'
+    STATUS_UNDER_INVESTIGATION = 'under_investigation'
+    STATUS_CONFIRMED = 'confirmed'
+    STATUS_UNFOUNDED = 'unfounded'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    competition_id = db.Column(db.Integer, db.ForeignKey('competitions.id'), nullable=False)
+    target_registration_id = db.Column(db.Integer, db.ForeignKey('registrations.id'), nullable=False)
+    
+    reporter_name = db.Column(db.String(100), nullable=True)
+    reporter_email = db.Column(db.String(120), nullable=True)
+    reporter_phone = db.Column(db.String(20), nullable=True)
+    is_anonymous = db.Column(db.Boolean, default=False)
+    
+    accused_team_name = db.Column(db.String(100), nullable=True)
+    description = db.Column(db.Text, nullable=False)
+    evidence_details = db.Column(db.Text, nullable=True)
+    
+    evidence_path = db.Column(db.String(500), nullable=True)
+    evidence_filename = db.Column(db.String(200), nullable=True)
+    
+    status = db.Column(db.String(30), default=STATUS_PENDING, nullable=False)
+    
+    investigator_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
+    investigation_notes = db.Column(db.Text, nullable=True)
+    investigated_at = db.Column(db.DateTime, nullable=True)
+    
+    result = db.Column(db.Text, nullable=True)
+    
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    def get_status_display(self):
+        status_map = {
+            self.STATUS_PENDING: '待处理',
+            self.STATUS_UNDER_INVESTIGATION: '调查中',
+            self.STATUS_CONFIRMED: '已确认抄袭',
+            self.STATUS_UNFOUNDED: '举报不实'
+        }
+        return status_map.get(self.status, self.status)
+    
+    def __repr__(self):
+        return f'<PlagiarismReport {self.id}>'

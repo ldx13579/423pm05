@@ -6,6 +6,7 @@ from models import (Competition, Registration, Submission, JudgeAssignment,
                     Score, ScoreDetail, AwardSetting)
 from datetime import datetime
 import os
+from utils.anonymization import get_anonymized_submission_info
 
 judge = Blueprint('judge', __name__)
 
@@ -101,11 +102,14 @@ def submissions(competition_id):
                 judge_id=current_user.id
             ).first()
             
+            anonymized_info = get_anonymized_submission_info(submission)
+            
             submissions_list.append({
                 'submission': submission,
                 'registration': reg,
                 'score': existing_score,
-                'is_completed': existing_score.is_final if existing_score else False
+                'is_completed': existing_score.is_final if existing_score else False,
+                'anonymized': anonymized_info
             })
     
     return render_template('judge/submissions.html',
@@ -207,12 +211,15 @@ def review_submission(submission_id):
     if existing_score:
         score_details = existing_score.details.order_by(ScoreDetail.id).all()
     
+    anonymized_info = get_anonymized_submission_info(submission)
+    
     return render_template('judge/review.html',
                          submission=submission,
                          competition=competition,
                          registration=registration,
                          score=existing_score,
-                         score_details=score_details)
+                         score_details=score_details,
+                         anonymized=anonymized_info)
 
 @judge.route('/submission/<int:submission_id>/download')
 @login_required

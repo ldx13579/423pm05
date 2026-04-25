@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block title %}{{ competition.title }} - 获奖公示 - 学科竞赛系统{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row mb-4">
+        <div class="col">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.publicity_list') }}">获奖公示</a></li>
+                    <li class="breadcrumb-item active">获奖名单</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+    
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <h2><i class="bi bi-trophy-fill text-warning me-2"></i>{{ competition.title }}</h2>
+                            <p class="text-muted mt-2 mb-0">{{ competition.description }}</p>
+                        </div>
+                        <span class="badge bg-warning">
+                            <i class="bi bi-clock me-1"></i>公示中
+                        </span>
+                    </div>
+                    
+                    <hr>
+                    
+                    <div class="row">
+                        <div class="col-md-4">
+                            <p class="mb-0">
+                                <i class="bi bi-calendar-event me-2 text-primary"></i>
+                                <strong>公示时间:</strong>
+                            </p>
+                            <p class="text-muted mb-0">
+                                {{ competition.publicity_start.strftime('%Y年%m月%d日') }} - {{ competition.publicity_end.strftime('%Y年%m月%d日') }}
+                            </p>
+                        </div>
+                        <div class="col-md-4">
+                            <p class="mb-0">
+                                <i class="bi bi-hourglass-split me-2 text-warning"></i>
+                                <strong>剩余时间:</strong>
+                            </p>
+                            <p class="text-muted mb-0">
+                                {% set remaining = competition.publicity_end - now %}
+                                {% if remaining.total_seconds() > 0 %}
+                                    {{ remaining.days }}天
+                                {% else %}
+                                    公示已结束
+                                {% endif %}
+                            </p>
+                        </div>
+                        <div class="col-md-4 text-md-end">
+                            <a href="{{ url_for('main.report_plagiarism', competition_id=competition.id) }}" class="btn btn-outline-danger">
+                                <i class="bi bi-exclamation-triangle me-1"></i> 举报抄袭
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    {% if awarded_registrations %}
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0"><i class="bi bi-award me-2"></i>获奖名单</h5>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>排名</th>
+                            <th>奖项</th>
+                            <th>团队/姓名</th>
+                            <th>学校</th>
+                            <th>得分</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for reg in awarded_registrations %}
+                            <tr>
+                                <td>
+                                    <span class="badge bg-{{ 'warning' if reg.final_rank == 1 else 'secondary' if reg.final_rank == 2 else 'info' else 'secondary' }}">
+                                        第{{ reg.final_rank }}名
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if reg.award %}
+                                        <span class="badge bg-{{ 'warning' if reg.award.name == '一等奖' else 'secondary' if reg.award.name == '二等奖' else 'info' }}">
+                                            {{ reg.award.name }}
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <strong>{{ reg.team_name or reg.user.real_name }}</strong>
+                                    {% if reg.mentor_name %}
+                                        <br><small class="text-muted">指导老师: {{ reg.mentor_name }}</small>
+                                    {% endif %}
+                                </td>
+                                <td>{{ reg.school or '-' }}</td>
+                                <td>{{ reg.final_score|round(2) if reg.final_score is not none else '-' }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% else %}
+        <div class="card">
+            <div class="card-body text-center py-5">
+                <i class="bi bi-inbox" style="font-size: 4rem; color: #6c757d;"></i>
+                <h4 class="mt-3 text-muted">暂无获奖数据</h4>
+                <p class="text-muted">
+                    该竞赛的获奖名单尚未公布
+                </p>
+            </div>
+        </div>
+    {% endif %}
+    
+    <div class="alert alert-info mt-4">
+        <i class="bi bi-info-circle-fill me-2"></i>
+        <strong>公示说明：</strong>
+        <ul class="mb-0 mt-2">
+            <li>公示期内如对获奖名单有异议，请通过举报通道提交</li>
+            <li>举报时请提供具体证据材料</li>
+            <li>公示期结束后，获奖名单正式生效</li>
+        </ul>
+    </div>
+    
+    <div class="text-center mt-4">
+        <a href="{{ url_for('main.publicity_list') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i> 返回公示列表
+        </a>
+    </div>
+</div>
+{% endblock %}

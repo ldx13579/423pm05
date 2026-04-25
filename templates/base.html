@@ -305,6 +305,7 @@
                                 <span class="badge bg-secondary ms-1">
                                     {% if current_user.is_admin() %}管理员
                                     {% elif current_user.is_judge() %}评委
+                                    {% elif current_user.is_mentor() %}导师
                                     {% else %}学生{% endif %}
                                 </span>
                             </a>

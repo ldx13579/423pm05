@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+
+{% block title %}导师工作台 - 学科竞赛系统{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-2 sidebar d-none d-md-block">
+            <nav class="nav flex-column">
+                <a class="nav-link active" href="{{ url_for('mentor.dashboard') }}">
+                    <i class="bi bi-speedometer2"></i> 工作台
+                </a>
+                <a class="nav-link" href="{{ url_for('mentor.competitions') }}">
+                    <i class="bi bi-calendar-event"></i> 我的竞赛
+                </a>
+                <a class="nav-link" href="{{ url_for('mentor.teams') }}">
+                    <i class="bi bi-people"></i> 指导团队
+                </a>
+                <a class="nav-link" href="{{ url_for('mentor.appeals') }}">
+                    <i class="bi bi-question-circle"></i> 异议申诉
+                </a>
+                <a class="nav-link" href="{{ url_for('auth.profile') }}">
+                    <i class="bi bi-person-gear"></i> 个人信息
+                </a>
+            </nav>
+        </div>
+        
+        <div class="col-md-10 main-content">
+            <div class="row mb-4">
+                <div class="col">
+                    <h2><i class="bi bi-speedometer2"></i> 导师工作台</h2>
+                </div>
+            </div>
+            
+            <div class="row g-4 mb-5">
+                <div class="col-xl-3 col-md-6">
+                    <div class="stat-card">
+                        <div class="stat-icon icon-primary">
+                            <i class="bi bi-calendar-event"></i>
+                        </div>
+                        <div class="stat-number text-primary">{{ active_competitions|length }}</div>
+                        <div class="stat-label">进行中竞赛</div>
+                    </div>
+                </div>
+                
+                <div class="col-xl-3 col-md-6">
+                    <div class="stat-card">
+                        <div class="stat-icon icon-success">
+                            <i class="bi bi-people"></i>
+                        </div>
+                        <div class="stat-number text-success">{{ total_teams }}</div>
+                        <div class="stat-label">指导团队</div>
+                    </div>
+                </div>
+                
+                <div class="col-xl-3 col-md-6">
+                    <div class="stat-card">
+                        <div class="stat-icon icon-warning">
+                            <i class="bi bi-file-earmark-check"></i>
+                        </div>
+                        <div class="stat-number text-warning">{{ submitted_count }}</div>
+                        <div class="stat-label">已提交作品</div>
+                    </div>
+                </div>
+                
+                <div class="col-xl-3 col-md-6">
+                    <div class="stat-card">
+                        <div class="stat-icon icon-danger">
+                            <i class="bi bi-clock"></i>
+                        </div>
+                        <div class="stat-number text-danger">{{ total_teams - submitted_count }}</div>
+                        <div class="stat-label">待提交</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-lg-6">
+                    <div class="card h-100">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h6 class="card-title mb-0"><i class="bi bi-calendar-event me-2"></i>进行中竞赛</h6>
+                            <a href="{{ url_for('mentor.competitions') }}" class="btn btn-sm btn-outline-primary">查看全部</a>
+                        </div>
+                        <div class="card-body">
+                            {% if active_competitions %}
+                                <div class="list-group list-group-flush">
+                                    {% for comp in active_competitions %}
+                                        <div class="list-group-item px-0">
+                                            <div class="d-flex justify-content-between align-items-start">
+                                                <div>
+                                                    <h6 class="mb-1">{{ comp.title }}</h6>
+                                                    <small class="text-muted">
+                                                        <i class="bi bi-calendar me-1"></i>
+                                                        报名: {{ comp.registration_start.strftime('%m-%d') }} - {{ comp.registration_end.strftime('%m-%d') }}
+                                                    </small>
+                                                </div>
+                                                <span class="badge bg-{{ 'success' if comp.status == 'registration_open' else 'primary' if comp.status == 'submission_open' else 'info' }}">
+                                                    {{ comp.get_status_display() }}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                <div class="text-center py-5 text-muted">
+                                    <i class="bi bi-inbox" style="font-size: 3rem;"></i>
+                                    <p class="mt-2">暂无进行中竞赛</p>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-lg-6">
+                    <div class="card h-100">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h6 class="card-title mb-0"><i class="bi bi-people me-2"></i>我的团队</h6>
+                            <a href="{{ url_for('mentor.teams') }}" class="btn btn-sm btn-outline-primary">查看全部</a>
+                        </div>
+                        <div class="card-body">
+                            {% if my_teams %}
+                                <div class="list-group list-group-flush">
+                                    {% for team in my_teams[:10] %}
+                                        <div class="list-group-item px-0">
+                                            <div class="d-flex justify-content-between align-items-start">
+                                                <div>
+                                                    <h6 class="mb-1">
+                                                        <a href="{{ url_for('mentor.team_detail', registration_id=team.id) }}">
+                                                            {{ team.team_name or team.user.real_name }}
+                                                        </a>
+                                                    </h6>
+                                                    <small class="text-muted">
+                                                        <i class="bi bi-trophy me-1"></i>
+                                                        {{ team.competition.title|truncate(25) }}
+                                                    </small>
+                                                </div>
+                                                {% set has_submission = team.submissions.filter_by(status='submitted').first() %}
+                                                <span class="badge bg-{{ 'success' if has_submission else 'warning' }}">
+                                                    {{ '已提交' if has_submission else '未提交' }}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                <div class="text-center py-5 text-muted">
+                                    <i class="bi bi-people" style="font-size: 3rem;"></i>
+                                    <p class="mt-2">暂无指导团队</p>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

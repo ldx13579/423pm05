@@ -1,0 +1,268 @@
+{% extends "base.html" %}
+
+{% block title %}举报详情 - 学科竞赛系统{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-2 sidebar d-none d-md-block">
+            <nav class="nav flex-column">
+                <a class="nav-link" href="{{ url_for('admin.dashboard') }}">
+                    <i class="bi bi-speedometer2"></i> 控制台
+                </a>
+                <a class="nav-link" href="{{ url_for('admin.competitions') }}">
+                    <i class="bi bi-calendar-event"></i> 竞赛管理
+                </a>
+                <a class="nav-link" href="{{ url_for('admin.registrations') }}">
+                    <i class="bi bi-file-earmark-check"></i> 报名审核
+                </a>
+                <a class="nav-link" href="{{ url_for('admin.judges') }}">
+                    <i class="bi bi-person-badge"></i> 评委管理
+                </a>
+                <a class="nav-link" href="{{ url_for('admin.mentors') }}">
+                    <i class="bi bi-person-check"></i> 导师管理
+                </a>
+                <a class="nav-link" href="{{ url_for('admin.appeals') }}">
+                    <i class="bi bi-question-circle"></i> 申诉管理
+                </a>
+                <a class="nav-link active" href="{{ url_for('admin.plagiarism_reports') }}">
+                    <i class="bi bi-exclamation-triangle"></i> 举报管理
+                </a>
+                <a class="nav-link" href="{{ url_for('admin.templates') }}">
+                    <i class="bi bi-file-earmark"></i> 模板管理
+                </a>
+                <a class="nav-link" href="{{ url_for('auth.profile') }}">
+                    <i class="bi bi-person-gear"></i> 个人信息
+                </a>
+            </nav>
+        </div>
+        
+        <div class="col-md-10 main-content">
+            <div class="row mb-4">
+                <div class="col">
+                    <nav aria-label="breadcrumb">
+                        <ol class="breadcrumb">
+                            <li class="breadcrumb-item"><a href="{{ url_for('admin.dashboard') }}">控制台</a></li>
+                            <li class="breadcrumb-item"><a href="{{ url_for('admin.plagiarism_reports') }}">举报管理</a></li>
+                            <li class="breadcrumb-item active">举报详情</li>
+                        </ol>
+                    </nav>
+                    <h2><i class="bi bi-exclamation-triangle"></i> 举报详情</h2>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-lg-8">
+                    <div class="card mb-4">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h6 class="card-title mb-0"><i class="bi bi-info-circle me-2"></i>举报信息</h6>
+                            {% set status_colors = {
+                                'pending': 'warning',
+                                'under_investigation': 'info',
+                                'confirmed': 'danger',
+                                'unfounded': 'secondary'
+                            } %}
+                            <span class="badge bg-{{ status_colors.get(report.status, 'secondary') }}">
+                                {{ report.get_status_display() }}
+                            </span>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="text-muted small">举报对象</label>
+                                    <p class="mb-0 fw-bold">
+                                        {{ report.registration.team_name or report.registration.user.real_name if report.registration else '-' }}
+                                    </p>
+                                    {% if report.registration %}
+                                        <small class="text-muted">
+                                            参赛编号: {{ report.registration.registration_number or '-' }}
+                                        </small>
+                                    {% endif %}
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="text-muted small">举报人</label>
+                                    <p class="mb-0">{{ report.reporter_name or '匿名' }}</p>
+                                    {% if report.reporter_contact %}
+                                        <small class="text-muted">{{ report.reporter_contact }}</small>
+                                    {% endif %}
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="text-muted small">关联竞赛</label>
+                                    <p class="mb-0">{{ report.competition.title }}</p>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="text-muted small">提交时间</label>
+                                    <p class="mb-0">{{ report.created_at.strftime('%Y-%m-%d %H:%M') }}</p>
+                                </div>
+                                {% if report.admin %}
+                                    <div class="col-md-6 mb-3">
+                                        <label class="text-muted small">处理人</label>
+                                        <p class="mb-0">{{ report.admin.real_name or report.admin.username }}</p>
+                                    </div>
+                                {% endif %}
+                                {% if report.resolved_at %}
+                                    <div class="col-md-6 mb-3">
+                                        <label class="text-muted small">处理时间</label>
+                                        <p class="mb-0">{{ report.resolved_at.strftime('%Y-%m-%d %H:%M') }}</p>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <h6 class="card-title mb-0"><i class="bi bi-file-text me-2"></i>举报描述</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="bg-light p-3 rounded">
+                                {{ report.description | nl2br }}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    {% if report.evidence_filename %}
+                        <div class="card mb-4">
+                            <div class="card-header">
+                                <h6 class="card-title mb-0"><i class="bi bi-paperclip me-2"></i>证据附件</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="d-flex align-items-center">
+                                    <i class="bi bi-file-earmark me-2" style="font-size: 1.5rem;"></i>
+                                    <div>
+                                        <p class="mb-0 fw-bold">{{ report.evidence_filename }}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {% endif %}
+                    
+                    {% if report.status not in ['confirmed', 'unfounded'] %}
+                        <div class="card">
+                            <div class="card-header">
+                                <h6 class="card-title mb-0"><i class="bi bi-reply me-2"></i>处理举报</h6>
+                            </div>
+                            <div class="card-body">
+                                <form method="post" action="{{ url_for('admin.process_plagiarism_report', report_id=report.id) }}">
+                                    <div class="mb-3">
+                                        <label class="form-label">处理说明</label>
+                                        <textarea name="admin_note" class="form-control" rows="4"
+                                                  placeholder="请输入处理说明...">{{ report.admin_note or '' }}</textarea>
+                                        <div class="form-text">
+                                            如确认抄袭，获奖资格将被自动取消
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="d-flex gap-2">
+                                        {% if report.status == 'pending' %}
+                                            <button type="submit" name="action" value="investigate" class="btn btn-info">
+                                                <i class="bi bi-search me-1"></i> 标记为调查中
+                                            </button>
+                                        {% endif %}
+                                        {% if report.status in ['pending', 'under_investigation'] %}
+                                            <button type="submit" name="action" value="confirm" class="btn btn-danger">
+                                                <i class="bi bi-check-circle me-1"></i> 确认抄袭
+                                            </button>
+                                            <button type="submit" name="action" value="unfound" class="btn btn-warning">
+                                                <i class="bi bi-x-circle me-1"></i> 查无实据
+                                            </button>
+                                        {% endif %}
+                                        <a href="{{ url_for('admin.plagiarism_reports') }}" class="btn btn-outline-secondary">
+                                            <i class="bi bi-arrow-left me-1"></i> 返回
+                                        </a>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    {% elif report.admin_note %}
+                        <div class="card">
+                            <div class="card-header">
+                                <h6 class="card-title mb-0"><i class="bi bi-reply me-2"></i>处理结果</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="bg-info bg-opacity-10 p-3 rounded">
+                                    <p class="mb-0">{{ report.admin_note | nl2br }}</p>
+                                </div>
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+                
+                <div class="col-lg-4">
+                    {% if report.registration %}
+                        <div class="card mb-4">
+                            <div class="card-header">
+                                <h6 class="card-title mb-0"><i class="bi bi-person me-2"></i>被举报者信息</h6>
+                            </div>
+                            <div class="card-body">
+                                <p class="mb-1 fw-bold">
+                                    {{ report.registration.team_name or report.registration.user.real_name }}
+                                </p>
+                                <p class="text-muted small mb-1">
+                                    <i class="bi bi-person me-1"></i>
+                                    {{ report.registration.user.real_name or report.registration.user.username }}
+                                </p>
+                                {% if report.registration.user.email %}
+                                    <p class="text-muted small mb-1">
+                                        <i class="bi bi-envelope me-1"></i>{{ report.registration.user.email }}
+                                    </p>
+                                {% endif %}
+                                {% if report.registration.school %}
+                                    <p class="text-muted small mb-1">
+                                        <i class="bi bi-building me-1"></i>{{ report.registration.school }}
+                                    </p>
+                                {% endif %}
+                                {% if report.registration.final_rank %}
+                                    <hr>
+                                    <p class="mb-1">
+                                        <strong>最终排名:</strong> 第{{ report.registration.final_rank }}名
+                                    </p>
+                                {% endif %}
+                                {% if report.registration.final_score is not none %}
+                                    <p class="mb-1">
+                                        <strong>最终得分:</strong> {{ report.registration.final_score|round(2) }}
+                                    </p>
+                                {% endif %}
+                                {% if report.registration.award %}
+                                    <p class="mb-0">
+                                        <strong>获得奖项:</strong> 
+                                        <span class="badge bg-{{ 'warning' if report.registration.award.name == '一等奖' else 'secondary' if report.registration.award.name == '二等奖' else 'info' }}">
+                                            {{ report.registration.award.name }}
+                                        </span>
+                                    </p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endif %}
+                    
+                    <div class="card">
+                        <div class="card-header">
+                            <h6 class="card-title mb-0"><i class="bi bi-info-circle me-2"></i>操作指南</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="small text-muted">
+                                <p><strong>处理流程：</strong></p>
+                                <ol class="mb-3">
+                                    <li>查看举报内容和证据</li>
+                                    <li>核实相关情况</li>
+                                    <li>标记为调查中</li>
+                                    <li>填写处理说明</li>
+                                    <li>确认抄袭或查无实据</li>
+                                </ol>
+                                
+                                <p><strong>状态说明：</strong></p>
+                                <ul class="mb-0">
+                                    <li><span class="badge bg-warning">待处理</span> - 新提交的举报</li>
+                                    <li><span class="badge bg-info">调查中</span> - 正在核实</li>
+                                    <li><span class="badge bg-danger">已确认</span> - 确认抄袭</li>
+                                    <li><span class="badge bg-secondary">查无实据</span> - 不成立</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

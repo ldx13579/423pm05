@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+
+{% block title %}举报抄袭 - 学科竞赛系统{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row mb-4">
+        <div class="col">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.publicity_list') }}">获奖公示</a></li>
+                    <li class="breadcrumb-item"><a href="{{ url_for('main.publicity_detail', competition_id=competition.id) }}">{{ competition.title|truncate(20) }}</a></li>
+                    <li class="breadcrumb-item active">举报抄袭</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0"><i class="bi bi-exclamation-triangle me-2"></i>举报抄袭</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" enctype="multipart/form-data">
+                        <div class="mb-3">
+                            <label class="form-label">举报对象 <span class="text-danger">*</span></label>
+                            <select name="registration_id" class="form-select" required>
+                                <option value="">请选择要举报的获奖团队</option>
+                                {% for reg in awarded_registrations %}
+                                    <option value="{{ reg.id }}">
+                                        第{{ reg.final_rank }}名 - {{ reg.team_name or reg.user.real_name }}
+                                        {% if reg.award %}({{ reg.award.name }}){% endif %}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">您的姓名</label>
+                            <input type="text" name="reporter_name" class="form-control" 
+                                   placeholder="可选，如希望获得反馈请填写">
+                            <div class="form-text">如不填写，将作为匿名举报处理</div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">联系方式</label>
+                            <input type="text" name="reporter_contact" class="form-control" 
+                                   placeholder="邮箱或手机号">
+                            <div class="form-text">便于我们与您联系核实情况</div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">举报描述 <span class="text-danger">*</span></label>
+                            <textarea name="description" class="form-control" rows="6" required
+                                      placeholder="请详细描述您认为存在抄袭的情况，包括：&#10;1. 抄袭的具体内容&#10;2. 与哪件作品相似&#10;3. 其他相关证据..."></textarea>
+                            <div class="form-text">请提供尽可能详细的信息，以便我们核实</div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">上传证据</label>
+                            <input type="file" name="evidence" class="form-control">
+                            <div class="form-text">可选，上传对比文件、截图等证据材料</div>
+                        </div>
+                        
+                        <div class="alert alert-warning">
+                            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                            <strong>注意事项：</strong>
+                            <ul class="mb-0 mt-2">
+                                <li>请确保举报内容真实，恶意举报将承担相应责任</li>
+                                <li>请提供充分的证据材料</li>
+                                <li>我们将对举报信息严格保密</li>
+                            </ul>
+                        </div>
+                        
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-danger">
+                                <i class="bi bi-send me-1"></i> 提交举报
+                            </button>
+                            <a href="{{ url_for('main.publicity_detail', competition_id=competition.id) }}" class="btn btn-outline-secondary">
+                                <i class="bi bi-x me-1"></i> 取消
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-4">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h6 class="card-title mb-0"><i class="bi bi-info-circle me-2"></i>举报须知</h6>
+                </div>
+                <div class="card-body">
+                    <div class="small text-muted">
+                        <p><strong>举报范围：</strong></p>
+                        <ul class="mb-3">
+                            <li>作品内容抄袭</li>
+                            <li>论文重复率过高</li>
+                            <li>代码剽窃</li>
+                            <li>其他学术不端行为</li>
+                        </ul>
+                        
+                        <p><strong>处理流程：</strong></p>
+                        <ol class="mb-3">
+                            <li>接收举报信息</li>
+                            <li>管理员核实情况</li>
+                            <li>组织专家鉴定</li>
+                            <li>公布处理结果</li>
+                        </ol>
+                        
+                        <p><strong>处理方式：</strong></p>
+                        <ul class="mb-0">
+                            <li>如确认抄袭，取消获奖资格</li>
+                            <li>相关记录记入诚信档案</li>
+                            <li>情节严重者取消后续参赛资格</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="card-title mb-0"><i class="bi bi-shield-lock me-2"></i>隐私保护</h6>
+                </div>
+                <div class="card-body">
+                    <div class="small text-muted">
+                        <p class="mb-0">
+                            我们承诺：
+                        </p>
+                        <ul class="mb-0 mt-2">
+                            <li>严格保护举报人隐私</li>
+                            <li>未经同意不会泄露举报者信息</li>
+                            <li>对恶意举报行为进行严肃处理</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
