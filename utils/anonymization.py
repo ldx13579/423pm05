@@ -1,7 +1,6 @@
 import re
 import os
 from io import BytesIO
-from models import Registration, Submission
 
 SENSITIVE_PATTERNS = [
     (r'\b(?:作者|姓名|名字|学生名|团队名|团队名称|队长|队员|成员)[:：\s]*[^\n\r]{2,20}', '作者信息已隐藏'),

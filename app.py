@@ -1,15 +1,10 @@
 from flask import Flask, render_template, redirect, url_for, flash, request
-from flask_sqlalchemy import SQLAlchemy
-from flask_login import LoginManager, current_user
+from flask_login import current_user
 from config import config
+from extensions import db, login_manager
 from datetime import datetime
 import os
 import re
-
-db = SQLAlchemy()
-login_manager = LoginManager()
-login_manager.login_view = 'auth.login'
-login_manager.login_message = '请先登录后再访问此页面'
 
 def create_app(config_name='default'):
     app = Flask(__name__)

@@ -1,7 +1,7 @@
 from flask import Blueprint, render_template, redirect, url_for, request, flash, send_from_directory, abort
 from flask_login import login_required, current_user
 from models import Competition, Registration, CompetitionTemplate, PlagiarismReport
-from app import db
+from extensions import db
 from datetime import datetime
 from werkzeug.utils import secure_filename
 import os

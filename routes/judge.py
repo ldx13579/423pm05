@@ -1,7 +1,7 @@
 from functools import wraps
 from flask import Blueprint, render_template, redirect, url_for, request, flash, abort, send_from_directory, jsonify
 from flask_login import login_required, current_user
-from app import db
+from extensions import db
 from models import (Competition, Registration, Submission, JudgeAssignment, 
                     Score, ScoreDetail, AwardSetting)
 from datetime import datetime

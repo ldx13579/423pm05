@@ -1,4 +1,5 @@
-from app import create_app, db
+from app import create_app
+from extensions import db
 from models import User, SubjectCategory, Competition, AwardSetting
 from datetime import datetime, timedelta
 

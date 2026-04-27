@@ -2,8 +2,8 @@ from datetime import datetime
 import hashlib
 import uuid
 import os
-from app import db
-from models import Registration
+from extensions import db
+from models import Registration, Competition
 
 def generate_registration_number(competition_id):
     now = datetime.now()
