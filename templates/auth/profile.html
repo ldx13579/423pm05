@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+
+{% block title %}个人信息 - 学科竞赛系统{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-2 sidebar d-none d-md-block">
+            <nav class="nav flex-column">
+                <a class="nav-link" href="{{ url_for('main.dashboard') }}">
+                    <i class="bi bi-speedometer2"></i> 工作台
+                </a>
+                <a class="nav-link active" href="{{ url_for('auth.profile') }}">
+                    <i class="bi bi-person-gear"></i> 个人信息
+                </a>
+                {% if current_user.is_student() %}
+                <a class="nav-link" href="{{ url_for('student.my_registrations') }}">
+                    <i class="bi bi-file-earmark-text"></i> 我的报名
+                </a>
+                <a class="nav-link" href="{{ url_for('student.certificates') }}">
+                    <i class="bi bi-award"></i> 我的证书
+                </a>
+                {% endif %}
+                {% if current_user.is_judge() %}
+                <a class="nav-link" href="{{ url_for('judge.my_scores') }}">
+                    <i class="bi bi-star"></i> 我的评分
+                </a>
+                {% endif %}
+                {% if current_user.is_admin() %}
+                <a class="nav-link" href="{{ url_for('admin.competitions') }}">
+                    <i class="bi bi-calendar-event"></i> 竞赛管理
+                </a>
+                <a class="nav-link" href="{{ url_for('admin.registrations') }}">
+                    <i class="bi bi-file-earmark-check"></i> 报名审核
+                </a>
+                <a class="nav-link" href="{{ url_for('admin.users') }}">
+                    <i class="bi bi-people"></i> 用户管理
+                </a>
+                {% endif %}
+            </nav>
+        </div>
+        
+        <div class="col-md-10 main-content">
+            <div class="row mb-4">
+                <div class="col">
+                    <h2><i class="bi bi-person-gear"></i> 个人信息</h2>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="card mb-4">
+                        <div class="card-body text-center py-5">
+                            <div class="mb-4">
+                                <div class="rounded-circle bg-primary d-inline-flex align-items-center justify-content-center" style="width: 120px; height: 120px;">
+                                    <i class="bi bi-person-fill text-white" style="font-size: 3rem;"></i>
+                                </div>
+                            </div>
+                            <h4 class="card-title">{{ current_user.real_name or current_user.username }}</h4>
+                            <p class="text-muted mb-0">
+                                <span class="badge bg-{{ 'primary' if current_user.is_admin() else 'success' if current_user.is_judge() else 'secondary' }}">
+                                    {% if current_user.is_admin() %}管理员
+                                    {% elif current_user.is_judge() %}评委
+                                    {% else %}学生{% endif %}
+                                </span>
+                            </p>
+                        </div>
+                        <div class="card-footer bg-transparent">
+                            <div class="small text-muted">
+                                <p class="mb-1"><i class="bi bi-envelope me-2"></i>{{ current_user.email }}</p>
+                                {% if current_user.phone %}
+                                <p class="mb-1"><i class="bi bi-telephone me-2"></i>{{ current_user.phone }}</p>
+                                {% endif %}
+                                {% if current_user.organization %}
+                                <p class="mb-0"><i class="bi bi-building me-2"></i>{{ current_user.organization }}</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="card-header">
+                            <h6 class="card-title mb-0"><i class="bi bi-info-circle me-2"></i>账户信息</h6>
+                        </div>
+                        <div class="card-body">
+                            <table class="table table-borderless table-sm">
+                                <tr>
+                                    <td class="text-muted">用户名</td>
+                                    <td>{{ current_user.username }}</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">注册时间</td>
+                                    <td>{{ current_user.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">账户状态</td>
+                                    <td>
+                                        {% if current_user.is_active %}
+                                        <span class="badge bg-success">正常</span>
+                                        {% else %}
+                                        <span class="badge bg-danger">禁用</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-8">
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <h6 class="card-title mb-0"><i class="bi bi-pencil-square me-2"></i>修改个人信息</h6>
+                        </div>
+                        <div class="card-body">
+                            <form method="POST" action="{{ url_for('auth.profile') }}">
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label for="real_name" class="form-label">真实姓名</label>
+                                        <input type="text" class="form-control" id="real_name" name="real_name" 
+                                               value="{{ current_user.real_name or '' }}" placeholder="请输入真实姓名">
+                                    </div>
+                                    
+                                    <div class="col-md-6 mb-3">
+                                        <label for="email" class="form-label">邮箱</label>
+                                        <input type="email" class="form-control" id="email" name="email" 
+                                               value="{{ current_user.email }}" placeholder="请输入邮箱">
+                                    </div>
+                                </div>
+                                
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label for="phone" class="form-label">联系电话</label>
+                                        <input type="tel" class="form-control" id="phone" name="phone" 
+                                               value="{{ current_user.phone or '' }}" placeholder="请输入联系电话">
+                                    </div>
+                                    
+                                    <div class="col-md-6 mb-3">
+                                        <label for="organization" class="form-label">单位/学校</label>
+                                        <input type="text" class="form-control" id="organization" name="organization" 
+                                               value="{{ current_user.organization or '' }}" placeholder="请输入单位或学校">
+                                    </div>
+                                </div>
+                                
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-save me-2"></i>保存修改
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="card-header">
+                            <h6 class="card-title mb-0"><i class="bi bi-shield-lock me-2"></i>修改密码</h6>
+                        </div>
+                        <div class="card-body">
+                            <form method="POST" action="{{ url_for('auth.profile') }}">
+                                <div class="row">
+                                    <div class="col-md-4 mb-3">
+                                        <label for="current_password" class="form-label">当前密码</label>
+                                        <input type="password" class="form-control" id="current_password" name="current_password" 
+                                               placeholder="请输入当前密码">
+                                    </div>
+                                    
+                                    <div class="col-md-4 mb-3">
+                                        <label for="new_password" class="form-label">新密码</label>
+                                        <input type="password" class="form-control" id="new_password" name="new_password" 
+                                               placeholder="请输入新密码">
+                                    </div>
+                                    
+                                    <div class="col-md-4 mb-3">
+                                        <label for="confirm_password" class="form-label">确认新密码</label>
+                                        <input type="password" class="form-control" id="confirm_password" name="confirm_password" 
+                                               placeholder="请再次输入新密码">
+                                    </div>
+                                </div>
+                                
+                                <button type="submit" class="btn btn-warning">
+                                    <i class="bi bi-key me-2"></i>修改密码
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

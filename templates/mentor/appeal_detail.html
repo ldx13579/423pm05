@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+
+{% block title %}申诉详情 - 学科竞赛系统{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-2 sidebar d-none d-md-block">
+            <nav class="nav flex-column">
+                <a class="nav-link" href="{{ url_for('mentor.dashboard') }}">
+                    <i class="bi bi-speedometer2"></i> 工作台
+                </a>
+                <a class="nav-link" href="{{ url_for('mentor.competitions') }}">
+                    <i class="bi bi-calendar-event"></i> 我的竞赛
+                </a>
+                <a class="nav-link" href="{{ url_for('mentor.teams') }}">
+                    <i class="bi bi-people"></i> 指导团队
+                </a>
+                <a class="nav-link active" href="{{ url_for('mentor.appeals') }}">
+                    <i class="bi bi-question-circle"></i> 异议申诉
+                </a>
+                <a class="nav-link" href="{{ url_for('auth.profile') }}">
+                    <i class="bi bi-person-gear"></i> 个人信息
+                </a>
+            </nav>
+        </div>
+        
+        <div class="col-md-10 main-content">
+            <div class="row mb-4">
+                <div class="col">
+                    <nav aria-label="breadcrumb">
+                        <ol class="breadcrumb">
+                            <li class="breadcrumb-item"><a href="{{ url_for('mentor.dashboard') }}">工作台</a></li>
+                            <li class="breadcrumb-item"><a href="{{ url_for('mentor.appeals') }}">异议申诉</a></li>
+                            <li class="breadcrumb-item active">申诉详情</li>
+                        </ol>
+                    </nav>
+                    <h2><i class="bi bi-question-circle"></i> 申诉详情</h2>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-lg-8">
+                    <div class="card mb-4">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h6 class="card-title mb-0"><i class="bi bi-info-circle me-2"></i>申诉信息</h6>
+                            {% set status_colors = {
+                                'pending': 'warning',
+                                'under_review': 'info',
+                                'resolved': 'success',
+                                'dismissed': 'secondary'
+                            } %}
+                            <span class="badge bg-{{ status_colors.get(appeal.status, 'secondary') }}">
+                                {{ appeal.get_status_display() }}
+                            </span>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="text-muted small">申诉主题</label>
+                                    <p class="mb-0 fw-bold">{{ appeal.subject }}</p>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="text-muted small">申诉类型</label>
+                                    <p class="mb-0">
+                                        <span class="badge bg-secondary">{{ appeal.get_appeal_type_display() }}</span>
+                                    </p>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="text-muted small">关联竞赛</label>
+                                    <p class="mb-0">{{ appeal.competition.title }}</p>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="text-muted small">关联团队</label>
+                                    <p class="mb-0">{{ appeal.registration.team_name or appeal.registration.user.real_name }}</p>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="text-muted small">提交时间</label>
+                                    <p class="mb-0">{{ appeal.created_at.strftime('%Y-%m-%d %H:%M') }}</p>
+                                </div>
+                                {% if appeal.resolved_at %}
+                                    <div class="col-md-6 mb-3">
+                                        <label class="text-muted small">处理时间</label>
+                                        <p class="mb-0">{{ appeal.resolved_at.strftime('%Y-%m-%d %H:%M') }}</p>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <h6 class="card-title mb-0"><i class="bi bi-file-text me-2"></i>申诉内容</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="bg-light p-3 rounded">
+                                {{ appeal.content | nl2br }}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    {% if appeal.evidence_filename %}
+                        <div class="card mb-4">
+                            <div class="card-header">
+                                <h6 class="card-title mb-0"><i class="bi bi-paperclip me-2"></i>附件</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="d-flex align-items-center">
+                                    <i class="bi bi-file-earmark me-2" style="font-size: 1.5rem;"></i>
+                                    <div>
+                                        <p class="mb-0 fw-bold">{{ appeal.evidence_filename }}</p>
+                                        {% if appeal.evidence_path %}
+                                            <a href="#" class="text-decoration-none small">
+                                                <i class="bi bi-download me-1"></i>下载
+                                            </a>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {% endif %}
+                    
+                    {% if appeal.admin_note %}
+                        <div class="card">
+                            <div class="card-header">
+                                <h6 class="card-title mb-0"><i class="bi bi-reply me-2"></i>管理员回复</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="bg-info bg-opacity-10 p-3 rounded">
+                                    <p class="mb-0">{{ appeal.admin_note | nl2br }}</p>
+                                    {% if appeal.admin %}
+                                        <p class="text-muted small mb-0 mt-2">
+                                            处理人: {{ appeal.admin.real_name or appeal.admin.username }}
+                                        </p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+                
+                <div class="col-lg-4">
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <h6 class="card-title mb-0"><i class="bi bi-clock-history me-2"></i>处理进度</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="progress-steps">
+                                <div class="step d-flex align-items-center mb-3">
+                                    <div class="step-icon bg-success text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 30px; height: 30px;">
+                                        <i class="bi bi-check-lg"></i>
+                                    </div>
+                                    <div class="ms-3">
+                                        <p class="mb-0 fw-bold">提交申诉</p>
+                                        <p class="text-muted small mb-0">{{ appeal.created_at.strftime('%Y-%m-%d %H:%M') }}</p>
+                                    </div>
+                                </div>
+                                
+                                <div class="step d-flex align-items-center mb-3">
+                                    {% if appeal.status in ['under_review', 'resolved', 'dismissed'] %}
+                                        <div class="step-icon bg-success text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 30px; height: 30px;">
+                                            <i class="bi bi-check-lg"></i>
+                                        </div>
+                                    {% else %}
+                                        <div class="step-icon bg-secondary rounded-circle d-flex align-items-center justify-content-center" style="width: 30px; height: 30px;">
+                                            2
+                                        </div>
+                                    {% endif %}
+                                    <div class="ms-3">
+                                        <p class="mb-0 fw-bold {{ 'text-muted' if appeal.status not in ['under_review', 'resolved', 'dismissed'] else '' }}">
+                                            管理员审核中
+                                        </p>
+                                        {% if appeal.status in ['under_review', 'resolved', 'dismissed'] %}
+                                            <p class="text-muted small mb-0">已开始处理</p>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                
+                                <div class="step d-flex align-items-center">
+                                    {% if appeal.status in ['resolved', 'dismissed'] %}
+                                        <div class="step-icon bg-success text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 30px; height: 30px;">
+                                            <i class="bi bi-check-lg"></i>
+                                        </div>
+                                    {% else %}
+                                        <div class="step-icon bg-secondary rounded-circle d-flex align-items-center justify-content-center" style="width: 30px; height: 30px;">
+                                            3
+                                        </div>
+                                    {% endif %}
+                                    <div class="ms-3">
+                                        <p class="mb-0 fw-bold {{ 'text-muted' if appeal.status not in ['resolved', 'dismissed'] else '' }}">
+                                            处理完成
+                                        </p>
+                                        {% if appeal.resolved_at %}
+                                            <p class="text-muted small mb-0">{{ appeal.resolved_at.strftime('%Y-%m-%d %H:%M') }}</p>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="card-header">
+                            <h6 class="card-title mb-0"><i class="bi bi-info-circle me-2"></i>状态说明</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="small text-muted">
+                                <p class="mb-2"><span class="badge bg-warning">待处理</span> - 管理员尚未查看</p>
+                                <p class="mb-2"><span class="badge bg-info">审核中</span> - 管理员正在审核</p>
+                                <p class="mb-2"><span class="badge bg-success">已解决</span> - 申诉已解决</p>
+                                <p class="mb-0"><span class="badge bg-secondary">已驳回</span> - 申诉不成立</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-4">
+                <a href="{{ url_for('mentor.appeals') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left me-1"></i> 返回列表
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

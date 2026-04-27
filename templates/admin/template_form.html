@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+
+{% block title %}上传模板 - 学科竞赛系统{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-2 sidebar d-none d-md-block">
+            <nav class="nav flex-column">
+                <a class="nav-link" href="{{ url_for('admin.dashboard') }}">
+                    <i class="bi bi-speedometer2"></i> 控制台
+                </a>
+                <a class="nav-link" href="{{ url_for('admin.competitions') }}">
+                    <i class="bi bi-calendar-event"></i> 竞赛管理
+                </a>
+                <a class="nav-link" href="{{ url_for('admin.registrations') }}">
+                    <i class="bi bi-file-earmark-check"></i> 报名审核
+                </a>
+                <a class="nav-link" href="{{ url_for('admin.judges') }}">
+                    <i class="bi bi-person-badge"></i> 评委管理
+                </a>
+                <a class="nav-link" href="{{ url_for('admin.mentors') }}">
+                    <i class="bi bi-person-check"></i> 导师管理
+                </a>
+                <a class="nav-link" href="{{ url_for('admin.appeals') }}">
+                    <i class="bi bi-question-circle"></i> 申诉管理
+                </a>
+                <a class="nav-link" href="{{ url_for('admin.plagiarism_reports') }}">
+                    <i class="bi bi-exclamation-triangle"></i> 举报管理
+                </a>
+                <a class="nav-link active" href="{{ url_for('admin.templates') }}">
+                    <i class="bi bi-file-earmark"></i> 模板管理
+                </a>
+                <a class="nav-link" href="{{ url_for('auth.profile') }}">
+                    <i class="bi bi-person-gear"></i> 个人信息
+                </a>
+            </nav>
+        </div>
+        
+        <div class="col-md-10 main-content">
+            <div class="row mb-4">
+                <div class="col">
+                    <nav aria-label="breadcrumb">
+                        <ol class="breadcrumb">
+                            <li class="breadcrumb-item"><a href="{{ url_for('admin.dashboard') }}">控制台</a></li>
+                            <li class="breadcrumb-item"><a href="{{ url_for('admin.templates') }}">模板管理</a></li>
+                            <li class="breadcrumb-item active">上传模板</li>
+                        </ol>
+                    </nav>
+                    <h2><i class="bi bi-cloud-upload"></i> 上传模板</h2>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-lg-8">
+                    <div class="card">
+                        <div class="card-header">
+                            <h6 class="card-title mb-0"><i class="bi bi-pencil me-2"></i>模板信息</h6>
+                        </div>
+                        <div class="card-body">
+                            <form method="post" enctype="multipart/form-data">
+                                <div class="mb-3">
+                                    <label class="form-label">模板类型 <span class="text-danger">*</span></label>
+                                    <select name="template_type" class="form-select" required>
+                                        <option value="">请选择模板类型</option>
+                                        {% for type, label in template_types %}
+                                            <option value="{{ type }}">{{ label }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <div class="form-text">选择模板所属的类型</div>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label class="form-label">关联竞赛</label>
+                                    <select name="competition_id" class="form-select">
+                                        <option value="">通用模板（所有竞赛可用）</option>
+                                        {% for comp in competitions %}
+                                            <option value="{{ comp.id }}">{{ comp.title }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <div class="form-text">可选，绑定到特定竞赛</div>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label class="form-label">模板名称 <span class="text-danger">*</span></label>
+                                    <input type="text" name="name" class="form-control" required 
+                                           placeholder="例如：2024年学科竞赛报名表">
+                                    <div class="form-text">模板的显示名称</div>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label class="form-label">模板说明</label>
+                                    <textarea name="description" class="form-control" rows="3"
+                                              placeholder="模板的用途、填写说明等..."></textarea>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label class="form-label">上传文件 <span class="text-danger">*</span></label>
+                                    <input type="file" name="file" class="form-control" required>
+                                    <div class="form-text">支持PDF、Word、Excel、图片等格式</div>
+                                </div>
+                                
+                                <div class="alert alert-info">
+                                    <i class="bi bi-info-circle me-2"></i>
+                                    <strong>提示：</strong>
+                                    <ul class="mb-0 mt-2">
+                                        <li>通用模板会显示在所有竞赛的模板下载中心</li>
+                                        <li>关联竞赛的模板仅对该竞赛显示</li>
+                                        <li>建议上传PDF格式以确保格式一致性</li>
+                                    </ul>
+                                </div>
+                                
+                                <div class="d-flex gap-2">
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="bi bi-cloud-upload me-1"></i> 上传模板
+                                    </button>
+                                    <a href="{{ url_for('admin.templates') }}" class="btn btn-outline-secondary">
+                                        <i class="bi bi-x me-1"></i> 取消
+                                    </a>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-lg-4">
+                    <div class="card">
+                        <div class="card-header">
+                            <h6 class="card-title mb-0"><i class="bi bi-info-circle me-2"></i>模板类型说明</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="small text-muted">
+                                <p><strong>报名表：</strong></p>
+                                <ul class="mb-3">
+                                    <li>参赛报名表</li>
+                                    <li>团队信息表</li>
+                                    <li>指导老师确认函</li>
+                                </ul>
+                                
+                                <p><strong>作品封面：</strong></p>
+                                <ul class="mb-3">
+                                    <li>作品封面模板</li>
+                                    <li>标题页格式</li>
+                                    <li>版权声明页</li>
+                                </ul>
+                                
+                                <p><strong>格式规范：</strong></p>
+                                <ul class="mb-3">
+                                    <li>论文格式规范</li>
+                                    <li>代码提交规范</li>
+                                    <li>演示文稿要求</li>
+                                </ul>
+                                
+                                <p><strong>其他：</strong></p>
+                                <ul class="mb-0">
+                                    <li>诚信承诺书</li>
+                                    <li>授权书模板</li>
+                                    <li>其他相关文档</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
